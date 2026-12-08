@@ -1,4 +1,4 @@
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { adherence, localDateIso, predictRefill } from "@medibox/shared";
 import { router, type Href } from "expo-router";
 import { Pressable, View } from "react-native";

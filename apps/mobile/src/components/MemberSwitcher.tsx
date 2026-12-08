@@ -1,4 +1,4 @@
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { ageInYears } from "@medibox/shared";
 import { router } from "expo-router";
 import { useState } from "react";

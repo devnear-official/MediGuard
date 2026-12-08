@@ -1,4 +1,4 @@
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useNetInfo } from "@react-native-community/netinfo";
 import { Stack } from "expo-router";
 import type { ReactNode } from "react";

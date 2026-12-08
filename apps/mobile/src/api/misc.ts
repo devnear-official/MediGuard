@@ -1,4 +1,4 @@
-import type { AssistantReply, ExpenseInput, HealthMetricInput, MetricType, Tables } from "@medibox/shared";
+import type { AssistantReply, ExpenseInput, HealthMetricInput, MetricType, Tables, Views } from "@medibox/shared";
 import { METRIC_UNITS } from "@medibox/shared";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { unwrap } from "@/lib/db";
@@ -97,8 +97,8 @@ export function useTimeline(memberId: string | undefined) {
     queryKey: ["timeline", memberId],
     enabled: !!memberId,
     initialPageParam: 0,
-    getNextPageParam: (last: unknown[], all) => (last.length === PAGE ? all.length * PAGE : undefined),
-    queryFn: async ({ pageParam }) =>
+    getNextPageParam: (last: Views<"health_timeline">[], all: Views<"health_timeline">[][]) => (last.length === PAGE ? all.length * PAGE : undefined),
+    queryFn: async ({ pageParam }: { pageParam: number }): Promise<Views<"health_timeline">[]> =>
       unwrap(await supabase.from("health_timeline").select("*").eq("family_member_id", memberId!)
         .order("occurred_at", { ascending: false }).range(pageParam, pageParam + PAGE - 1)),
   });

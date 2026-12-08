@@ -1,4 +1,4 @@
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { Pressable, View } from "react-native";
 import { useLogDose, type TodayDose } from "@/api/medications";
 import { useT } from "@/lib/i18n";
