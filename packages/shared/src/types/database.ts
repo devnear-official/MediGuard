@@ -34,7 +34,10 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
         };
-        Relationships: [];
+        Relationships: [
+          { foreignKeyName: "ai_conversations_family_member_id_fkey"; columns: ["family_member_id"]; isOneToOne: false; referencedRelation: "family_members"; referencedColumns: ["id"] },
+          { foreignKeyName: "ai_conversations_user_id_fkey"; columns: ["user_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
+        ];
       };
       ai_messages: {
         Row: {
@@ -61,7 +64,9 @@ export type Database = {
           metadata?: Json;
           created_at?: string;
         };
-        Relationships: [];
+        Relationships: [
+          { foreignKeyName: "ai_messages_conversation_id_fkey"; columns: ["conversation_id"]; isOneToOne: false; referencedRelation: "ai_conversations"; referencedColumns: ["id"] },
+        ];
       };
       ai_usage_logs: {
         Row: {
@@ -100,7 +105,9 @@ export type Database = {
           error_code?: string | null;
           created_at?: string;
         };
-        Relationships: [];
+        Relationships: [
+          { foreignKeyName: "ai_usage_logs_user_id_fkey"; columns: ["user_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
+        ];
       };
       allergies: {
         Row: {
@@ -136,7 +143,9 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
         };
-        Relationships: [];
+        Relationships: [
+          { foreignKeyName: "allergies_family_member_id_fkey"; columns: ["family_member_id"]; isOneToOne: false; referencedRelation: "family_members"; referencedColumns: ["id"] },
+        ];
       };
       appointments: {
         Row: {
@@ -178,7 +187,10 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
         };
-        Relationships: [];
+        Relationships: [
+          { foreignKeyName: "appointments_doctor_visit_id_fkey"; columns: ["doctor_visit_id"]; isOneToOne: false; referencedRelation: "doctor_visits"; referencedColumns: ["id"] },
+          { foreignKeyName: "appointments_family_member_id_fkey"; columns: ["family_member_id"]; isOneToOne: false; referencedRelation: "family_members"; referencedColumns: ["id"] },
+        ];
       };
       article_bookmarks: {
         Row: {
@@ -196,7 +208,10 @@ export type Database = {
           article_id?: string;
           created_at?: string;
         };
-        Relationships: [];
+        Relationships: [
+          { foreignKeyName: "article_bookmarks_article_id_fkey"; columns: ["article_id"]; isOneToOne: false; referencedRelation: "health_articles"; referencedColumns: ["id"] },
+          { foreignKeyName: "article_bookmarks_user_id_fkey"; columns: ["user_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
+        ];
       };
       audit_logs: {
         Row: {
@@ -280,7 +295,9 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
         };
-        Relationships: [];
+        Relationships: [
+          { foreignKeyName: "blood_donors_user_id_fkey"; columns: ["user_id"]; isOneToOne: true; referencedRelation: "profiles"; referencedColumns: ["id"] },
+        ];
       };
       blood_requests: {
         Row: {
@@ -328,7 +345,9 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
         };
-        Relationships: [];
+        Relationships: [
+          { foreignKeyName: "blood_requests_requester_id_fkey"; columns: ["requester_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
+        ];
       };
       caregiver_permissions: {
         Row: {
@@ -376,7 +395,9 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
         };
-        Relationships: [];
+        Relationships: [
+          { foreignKeyName: "caregiver_permissions_family_member_id_fkey"; columns: ["family_member_id"]; isOneToOne: false; referencedRelation: "family_members"; referencedColumns: ["id"] },
+        ];
       };
       consents: {
         Row: {
@@ -451,7 +472,10 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
         };
-        Relationships: [];
+        Relationships: [
+          { foreignKeyName: "doctor_visits_family_member_id_fkey"; columns: ["family_member_id"]; isOneToOne: false; referencedRelation: "family_members"; referencedColumns: ["id"] },
+          { foreignKeyName: "doctor_visits_prescription_id_fkey"; columns: ["prescription_id"]; isOneToOne: false; referencedRelation: "prescriptions"; referencedColumns: ["id"] },
+        ];
       };
       donor_contact_reveals: {
         Row: {
@@ -475,7 +499,10 @@ export type Database = {
           blood_request_id?: string | null;
           created_at?: string;
         };
-        Relationships: [];
+        Relationships: [
+          { foreignKeyName: "donor_contact_reveals_blood_request_id_fkey"; columns: ["blood_request_id"]; isOneToOne: false; referencedRelation: "blood_requests"; referencedColumns: ["id"] },
+          { foreignKeyName: "donor_contact_reveals_donor_id_fkey"; columns: ["donor_id"]; isOneToOne: false; referencedRelation: "blood_donors"; referencedColumns: ["id"] },
+        ];
       };
       emergency_access_logs: {
         Row: {
@@ -499,7 +526,9 @@ export type Database = {
           user_agent?: string | null;
           ip_hash?: string | null;
         };
-        Relationships: [];
+        Relationships: [
+          { foreignKeyName: "emergency_access_logs_emergency_profile_id_fkey"; columns: ["emergency_profile_id"]; isOneToOne: false; referencedRelation: "emergency_profiles"; referencedColumns: ["id"] },
+        ];
       };
       emergency_profiles: {
         Row: {
@@ -547,7 +576,9 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
         };
-        Relationships: [];
+        Relationships: [
+          { foreignKeyName: "emergency_profiles_family_member_id_fkey"; columns: ["family_member_id"]; isOneToOne: true; referencedRelation: "family_members"; referencedColumns: ["id"] },
+        ];
       };
       family_members: {
         Row: {
@@ -595,7 +626,9 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
         };
-        Relationships: [];
+        Relationships: [
+          { foreignKeyName: "family_members_owner_id_fkey"; columns: ["owner_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
+        ];
       };
       growth_reference: {
         Row: {
@@ -736,7 +769,10 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
         };
-        Relationships: [];
+        Relationships: [
+          { foreignKeyName: "health_expenses_family_member_id_fkey"; columns: ["family_member_id"]; isOneToOne: false; referencedRelation: "family_members"; referencedColumns: ["id"] },
+          { foreignKeyName: "health_expenses_medical_record_id_fkey"; columns: ["medical_record_id"]; isOneToOne: false; referencedRelation: "medical_records"; referencedColumns: ["id"] },
+        ];
       };
       health_goals: {
         Row: {
@@ -772,7 +808,9 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
         };
-        Relationships: [];
+        Relationships: [
+          { foreignKeyName: "health_goals_family_member_id_fkey"; columns: ["family_member_id"]; isOneToOne: false; referencedRelation: "family_members"; referencedColumns: ["id"] },
+        ];
       };
       health_metrics: {
         Row: {
@@ -814,7 +852,9 @@ export type Database = {
           created_by?: string | null;
           created_at?: string;
         };
-        Relationships: [];
+        Relationships: [
+          { foreignKeyName: "health_metrics_family_member_id_fkey"; columns: ["family_member_id"]; isOneToOne: false; referencedRelation: "family_members"; referencedColumns: ["id"] },
+        ];
       };
       hospitals: {
         Row: {
@@ -943,7 +983,9 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
         };
-        Relationships: [];
+        Relationships: [
+          { foreignKeyName: "lab_report_results_lab_report_id_fkey"; columns: ["lab_report_id"]; isOneToOne: false; referencedRelation: "lab_reports"; referencedColumns: ["id"] },
+        ];
       };
       lab_reports: {
         Row: {
@@ -997,7 +1039,10 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
         };
-        Relationships: [];
+        Relationships: [
+          { foreignKeyName: "lab_reports_family_member_id_fkey"; columns: ["family_member_id"]; isOneToOne: false; referencedRelation: "family_members"; referencedColumns: ["id"] },
+          { foreignKeyName: "lab_reports_medical_record_id_fkey"; columns: ["medical_record_id"]; isOneToOne: false; referencedRelation: "medical_records"; referencedColumns: ["id"] },
+        ];
       };
       medical_conditions: {
         Row: {
@@ -1036,7 +1081,9 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
         };
-        Relationships: [];
+        Relationships: [
+          { foreignKeyName: "medical_conditions_family_member_id_fkey"; columns: ["family_member_id"]; isOneToOne: false; referencedRelation: "family_members"; referencedColumns: ["id"] },
+        ];
       };
       medical_records: {
         Row: {
@@ -1096,7 +1143,9 @@ export type Database = {
           updated_at?: string;
           search?: never;
         };
-        Relationships: [];
+        Relationships: [
+          { foreignKeyName: "medical_records_family_member_id_fkey"; columns: ["family_member_id"]; isOneToOne: false; referencedRelation: "family_members"; referencedColumns: ["id"] },
+        ];
       };
       medication_logs: {
         Row: {
@@ -1141,7 +1190,11 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
         };
-        Relationships: [];
+        Relationships: [
+          { foreignKeyName: "medication_logs_family_member_id_fkey"; columns: ["family_member_id"]; isOneToOne: false; referencedRelation: "family_members"; referencedColumns: ["id"] },
+          { foreignKeyName: "medication_logs_medication_id_fkey"; columns: ["medication_id"]; isOneToOne: false; referencedRelation: "medications"; referencedColumns: ["id"] },
+          { foreignKeyName: "medication_logs_schedule_id_fkey"; columns: ["schedule_id"]; isOneToOne: false; referencedRelation: "medication_schedules"; referencedColumns: ["id"] },
+        ];
       };
       medication_schedules: {
         Row: {
@@ -1186,7 +1239,9 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
         };
-        Relationships: [];
+        Relationships: [
+          { foreignKeyName: "medication_schedules_medication_id_fkey"; columns: ["medication_id"]; isOneToOne: false; referencedRelation: "medications"; referencedColumns: ["id"] },
+        ];
       };
       medications: {
         Row: {
@@ -1255,7 +1310,11 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
         };
-        Relationships: [];
+        Relationships: [
+          { foreignKeyName: "medications_catalog_id_fkey"; columns: ["catalog_id"]; isOneToOne: false; referencedRelation: "medicine_catalog"; referencedColumns: ["id"] },
+          { foreignKeyName: "medications_family_member_id_fkey"; columns: ["family_member_id"]; isOneToOne: false; referencedRelation: "family_members"; referencedColumns: ["id"] },
+          { foreignKeyName: "medications_prescription_item_id_fkey"; columns: ["prescription_item_id"]; isOneToOne: false; referencedRelation: "prescription_items"; referencedColumns: ["id"] },
+        ];
       };
       medicine_catalog: {
         Row: {
@@ -1387,7 +1446,9 @@ export type Database = {
           verified_at?: string | null;
           created_at?: string;
         };
-        Relationships: [];
+        Relationships: [
+          { foreignKeyName: "medicine_prices_catalog_id_fkey"; columns: ["catalog_id"]; isOneToOne: false; referencedRelation: "medicine_catalog"; referencedColumns: ["id"] },
+        ];
       };
       notification_preferences: {
         Row: {
@@ -1429,7 +1490,9 @@ export type Database = {
           quiet_hours_end?: string | null;
           updated_at?: string;
         };
-        Relationships: [];
+        Relationships: [
+          { foreignKeyName: "notification_preferences_user_id_fkey"; columns: ["user_id"]; isOneToOne: true; referencedRelation: "profiles"; referencedColumns: ["id"] },
+        ];
       };
       notifications: {
         Row: {
@@ -1474,7 +1537,10 @@ export type Database = {
           read_at?: string | null;
           created_at?: string;
         };
-        Relationships: [];
+        Relationships: [
+          { foreignKeyName: "notifications_family_member_id_fkey"; columns: ["family_member_id"]; isOneToOne: false; referencedRelation: "family_members"; referencedColumns: ["id"] },
+          { foreignKeyName: "notifications_user_id_fkey"; columns: ["user_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
+        ];
       };
       pharmacies: {
         Row: {
@@ -1564,7 +1630,10 @@ export type Database = {
           reported_at?: string;
           source?: string;
         };
-        Relationships: [];
+        Relationships: [
+          { foreignKeyName: "pharmacy_inventory_catalog_id_fkey"; columns: ["catalog_id"]; isOneToOne: false; referencedRelation: "medicine_catalog"; referencedColumns: ["id"] },
+          { foreignKeyName: "pharmacy_inventory_pharmacy_id_fkey"; columns: ["pharmacy_id"]; isOneToOne: false; referencedRelation: "pharmacies"; referencedColumns: ["id"] },
+        ];
       };
       prescription_items: {
         Row: {
@@ -1621,7 +1690,10 @@ export type Database = {
           user_verified?: boolean;
           created_at?: string;
         };
-        Relationships: [];
+        Relationships: [
+          { foreignKeyName: "prescription_items_catalog_id_fkey"; columns: ["catalog_id"]; isOneToOne: false; referencedRelation: "medicine_catalog"; referencedColumns: ["id"] },
+          { foreignKeyName: "prescription_items_prescription_id_fkey"; columns: ["prescription_id"]; isOneToOne: false; referencedRelation: "prescriptions"; referencedColumns: ["id"] },
+        ];
       };
       prescriptions: {
         Row: {
@@ -1681,7 +1753,10 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
         };
-        Relationships: [];
+        Relationships: [
+          { foreignKeyName: "prescriptions_family_member_id_fkey"; columns: ["family_member_id"]; isOneToOne: false; referencedRelation: "family_members"; referencedColumns: ["id"] },
+          { foreignKeyName: "prescriptions_medical_record_id_fkey"; columns: ["medical_record_id"]; isOneToOne: false; referencedRelation: "medical_records"; referencedColumns: ["id"] },
+        ];
       };
       profiles: {
         Row: {
@@ -1747,7 +1822,9 @@ export type Database = {
           last_seen_at?: string;
           created_at?: string;
         };
-        Relationships: [];
+        Relationships: [
+          { foreignKeyName: "push_tokens_user_id_fkey"; columns: ["user_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
+        ];
       };
       record_shares: {
         Row: {
@@ -1783,7 +1860,9 @@ export type Database = {
           created_by?: string;
           created_at?: string;
         };
-        Relationships: [];
+        Relationships: [
+          { foreignKeyName: "record_shares_record_id_fkey"; columns: ["record_id"]; isOneToOne: false; referencedRelation: "medical_records"; referencedColumns: ["id"] },
+        ];
       };
       user_complaints: {
         Row: {
@@ -1828,7 +1907,9 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
         };
-        Relationships: [];
+        Relationships: [
+          { foreignKeyName: "user_complaints_user_id_fkey"; columns: ["user_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
+        ];
       };
       user_roles: {
         Row: {

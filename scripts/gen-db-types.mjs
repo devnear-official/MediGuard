@@ -33,6 +33,22 @@ const columns = q(`
    where n.nspname = 'public' and c.relkind in ('r', 'v')
    order by c.relname, a.attnum`);
 
+const fks = q(`
+  select con.conname as name, src.relname as table, tgt.relname as target,
+         (select array_agg(a.attname order by k.ord) from unnest(con.conkey) with ordinality k(attnum, ord)
+            join pg_attribute a on a.attrelid = con.conrelid and a.attnum = k.attnum) as columns,
+         (select array_agg(a.attname order by k.ord) from unnest(con.confkey) with ordinality k(attnum, ord)
+            join pg_attribute a on a.attrelid = con.confrelid and a.attnum = k.attnum) as ref_columns,
+         exists (select 1 from pg_index i where i.indrelid = con.conrelid and i.indisunique and i.indpred is null
+                   and (i.indkey::int2[])::int2[] @> con.conkey and cardinality(con.conkey) = i.indnatts) as one_to_one
+    from pg_constraint con
+    join pg_class src on src.oid = con.conrelid join pg_namespace sn on sn.oid = src.relnamespace
+    join pg_class tgt on tgt.oid = con.confrelid join pg_namespace tn on tn.oid = tgt.relnamespace
+   where con.contype = 'f' and sn.nspname = 'public' and tn.nspname = 'public'
+   order by src.relname, con.conname`);
+const relsFor = (table) => fks.filter((f) => f.table === table).map((f) =>
+  `{ foreignKeyName: ${JSON.stringify(f.name)}; columns: ${JSON.stringify(f.columns)}; isOneToOne: ${f.one_to_one}; referencedRelation: ${JSON.stringify(f.target)}; referencedColumns: ${JSON.stringify(f.ref_columns)} }`);
+
 const functions = q(`
   select p.proname as name, p.proretset as returns_set,
          pg_get_function_arguments(p.oid) as args_sig,
@@ -86,7 +102,7 @@ for (const [name, t] of tables) {
   const upd = t.cols.map((c) =>
     c.generated ? `${ind(5)}${c.column}?: never;` : `${ind(5)}${c.column}?: ${tsType(c.type, c.udt, c.cat, c.elem_udt)}${c.nullable ? " | null" : ""};`,
   );
-  out += `${ind(3)}${name}: {\n${ind(4)}Row: {\n${row.join("\n")}\n${ind(4)}};\n${ind(4)}Insert: {\n${ins.join("\n")}\n${ind(4)}};\n${ind(4)}Update: {\n${upd.join("\n")}\n${ind(4)}};\n${ind(4)}Relationships: [];\n${ind(3)}};\n`;
+  out += `${ind(3)}${name}: {\n${ind(4)}Row: {\n${row.join("\n")}\n${ind(4)}};\n${ind(4)}Insert: {\n${ins.join("\n")}\n${ind(4)}};\n${ind(4)}Update: {\n${upd.join("\n")}\n${ind(4)}};\n${ind(4)}Relationships: [${relsFor(name).length ? "\n" + relsFor(name).map((r) => ind(5) + r + ",").join("\n") + "\n" + ind(4) : ""}];\n${ind(3)}};\n`;
 }
 out += `${ind(2)}};\n${ind(2)}Views: {\n`;
 for (const [name, t] of tables) {
