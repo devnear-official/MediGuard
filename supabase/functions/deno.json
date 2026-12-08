@@ -1,0 +1,12 @@
+{
+  "imports": {
+    "zod": "npm:zod@3.25.76",
+    "@supabase/supabase-js": "npm:@supabase/supabase-js@2.58.0"
+  },
+  "compilerOptions": {
+    "strict": true
+  },
+  "lint": {
+    "rules": { "exclude": ["no-explicit-any"] }
+  }
+}

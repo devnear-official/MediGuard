@@ -110,7 +110,8 @@ create table public.notifications (
   read_at timestamptz,
   created_at timestamptz not null default now()
 );
-create unique index notifications_dedupe_idx on public.notifications (user_id, dedupe_key) where dedupe_key is not null;
+-- Not partial, so PostgREST upserts can target it (NULL dedupe keys never conflict).
+create unique index notifications_dedupe_idx on public.notifications (user_id, dedupe_key);
 create index notifications_user_idx on public.notifications (user_id, created_at desc);
 create index notifications_pending_idx on public.notifications (scheduled_for) where sent_at is null;
 
