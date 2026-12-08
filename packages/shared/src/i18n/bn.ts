@@ -211,6 +211,10 @@ export const bn: Dictionary = {
     thisMonth: "এই মাসে", lastMonths: "গত ৬ মাস", empty: "কোনো খরচ লেখা নেই",
     categories: { medicine: "ওষুধ", doctor_fee: "ডাক্তারের ফি", hospital: "হাসপাতাল", diagnostic: "পরীক্ষা-নিরীক্ষা", other: "অন্যান্য" },
   },
+  appointments: {
+    title: "অ্যাপয়েন্টমেন্ট", add: "অ্যাপয়েন্টমেন্ট যোগ", empty: "আসন্ন কোনো অ্যাপয়েন্টমেন্ট নেই", time: "সময়",
+    remindBefore: "কতক্ষণ আগে মনে করাবে", cancel: "বাতিল করুন", done: "সম্পন্ন হয়েছে", past: "আগের",
+  },
   notifications: { title: "নোটিফিকেশন", empty: "নতুন কিছু নেই", markAll: "সব পড়া হয়েছে" },
   settings: {
     title: "সেটিংস", account: "অ্যাকাউন্ট", language: "ভাষা", notifications: "নোটিফিকেশন", privacy: "গোপনীয়তা ও তথ্য",

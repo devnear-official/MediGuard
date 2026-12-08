@@ -120,7 +120,7 @@ export default function Home() {
 
             {appts.data?.length ? (
               <>
-                <SectionTitle title={t("home.upcoming")} />
+                <SectionTitle title={t("home.upcoming")} action={t("common.seeAll")} onAction={() => router.push("/(app)/appointments")} />
                 {appts.data.map((a) => (
                   <Card key={a.id} className="mb-2 flex-row items-center">
                     <Ionicons name="calendar" size={22} color={colors.brand[600]} />

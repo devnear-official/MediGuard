@@ -209,6 +209,10 @@ export const en = {
     thisMonth: "This month", lastMonths: "Last 6 months", empty: "No expenses recorded",
     categories: { medicine: "Medicine", doctor_fee: "Doctor fee", hospital: "Hospital", diagnostic: "Diagnostic", other: "Other" },
   },
+  appointments: {
+    title: "Appointments", add: "Add appointment", empty: "No upcoming appointments", time: "Time",
+    remindBefore: "Remind me before", cancel: "Cancel appointment", done: "Mark as done", past: "Past",
+  },
   notifications: { title: "Notifications", empty: "You're all caught up", markAll: "Mark all as read" },
   settings: {
     title: "Settings", account: "Account", language: "Language", notifications: "Notifications", privacy: "Privacy & data",

@@ -10,10 +10,15 @@
   "scripts": {
     "dev:mobile": "pnpm --filter @medibox/mobile start",
     "dev:admin": "pnpm --filter @medibox/admin dev",
-    "typecheck": "pnpm -r typecheck",
-    "test": "pnpm -r test",
+    "typecheck": "pnpm -r typecheck && deno check supabase/functions/*/index.ts",
+    "test": "pnpm -r test && pnpm test:functions",
+    "test:functions": "deno test --allow-env supabase/functions",
+    "test:db": "bash scripts/test-db.sh",
+    "gen:types": "GEN_TYPES=1 bash scripts/test-db.sh",
+    "sync:shared": "node scripts/sync-shared.mjs",
+    "check:sync": "node scripts/sync-shared.mjs --check",
     "build:admin": "pnpm --filter @medibox/admin build",
-    "db:test": "bash scripts/test-db.sh",
-    "lint": "pnpm -r lint"
+    "bundle:mobile": "cd apps/mobile && npx expo export --platform android --output-dir dist",
+    "verify": "pnpm check:sync && pnpm typecheck && pnpm test && pnpm test:db && pnpm build:admin"
   }
 }

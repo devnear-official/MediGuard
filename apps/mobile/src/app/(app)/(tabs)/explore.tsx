@@ -20,6 +20,7 @@ const SECTIONS: { title: TranslationKey; items: Item[] }[] = [
   {
     title: "explore.tools",
     items: [
+      { icon: "calendar", label: "appointments.title", href: "/(app)/appointments", color: colors.warning[700], bg: "bg-warning-50" },
       { icon: "chatbubble-ellipses", label: "explore.assistant", href: "/(app)/assistant", color: colors.brand[600], bg: "bg-brand-50" },
       { icon: "flask", label: "explore.labs", href: "/(app)/labs", color: colors.teal[700], bg: "bg-teal-50" },
       { icon: "pulse", label: "explore.tracking", href: "/(app)/tracking", color: colors.brand[700], bg: "bg-brand-50" },
