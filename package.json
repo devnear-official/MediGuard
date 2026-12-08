@@ -1,0 +1,19 @@
+{
+  "name": "medibox",
+  "private": true,
+  "version": "0.1.0",
+  "description": "MediBox — Your Family's Health, All in One Place.",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev:mobile": "pnpm --filter @medibox/mobile start",
+    "dev:admin": "pnpm --filter @medibox/admin dev",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "build:admin": "pnpm --filter @medibox/admin build",
+    "db:test": "bash scripts/test-db.sh",
+    "lint": "pnpm -r lint"
+  }
+}

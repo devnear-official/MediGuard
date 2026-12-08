@@ -1,0 +1,33 @@
+node_modules/
+.pnpm-store/
+dist/
+build/
+.next/
+out/
+.expo/
+.expo-shared/
+web-build/
+android/
+ios/
+*.tsbuildinfo
+coverage/
+
+# Environment & secrets — never commit
+.env
+.env.*
+!.env.example
+*.pem
+*.p8
+*.p12
+*.keystore
+*.jks
+google-services.json
+GoogleService-Info.plist
+
+# Supabase local
+supabase/.branches
+supabase/.temp
+.pgtest/
+
+.DS_Store
+*.log
