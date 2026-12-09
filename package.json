@@ -1,24 +1,21 @@
 {
   "name": "medibox",
   "private": true,
-  "version": "0.1.0",
-  "description": "MediBox — Your Family's Health, All in One Place.",
+  "version": "0.2.0",
+  "description": "MediBox - Your Family's Health, All in One Place.",
   "packageManager": "pnpm@10.28.0",
   "engines": {
     "node": ">=20"
   },
   "scripts": {
-    "dev:mobile": "pnpm --filter @medibox/mobile start",
-    "dev:admin": "pnpm --filter @medibox/admin dev",
-    "typecheck": "pnpm -r typecheck && deno check supabase/functions/*/index.ts",
-    "test": "pnpm -r test && pnpm test:functions",
-    "test:functions": "deno test --allow-env supabase/functions",
-    "test:db": "bash scripts/test-db.sh",
-    "gen:types": "GEN_TYPES=1 bash scripts/test-db.sh",
-    "sync:shared": "node scripts/sync-shared.mjs",
-    "check:sync": "node scripts/sync-shared.mjs --check",
-    "build:admin": "pnpm --filter @medibox/admin build",
-    "bundle:mobile": "cd apps/mobile && npx expo export --platform android --output-dir dist",
-    "verify": "pnpm check:sync && pnpm typecheck && pnpm test && pnpm test:db && pnpm build:admin"
+    "dev:api": "pnpm --filter @medibox/api dev",
+    "dev:api:memory": "pnpm --filter @medibox/api dev:memory",
+    "dev:web": "pnpm --filter @medibox/web dev",
+    "seed:superadmin": "pnpm --filter @medibox/api seed:superadmin",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test && pnpm test:engine",
+    "test:engine": "python -m pytest -q services/prescription-engine/tests",
+    "build:web": "pnpm --filter @medibox/web build",
+    "verify": "pnpm typecheck && pnpm test && pnpm build:web"
   }
 }

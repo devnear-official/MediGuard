@@ -1,6 +1,5 @@
 /**
- * Domain enums. These mirror the PostgreSQL enum types defined in
- * supabase/migrations/0001_extensions_and_types.sql — keep them in sync.
+ * Domain enums shared by the website, API and mobile app (the API mirrors them in apps/api/src/lib/enums.ts — keep them in sync).
  */
 
 export const APP_ROLES = [

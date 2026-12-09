@@ -1,9 +1,7 @@
 /**
  * Structured-output schemas for AI services.
  *
- * This file must stay self-contained (imports only "zod") because it is
- * copied verbatim into supabase/functions/_shared/ai-schemas.ts by
- * scripts/sync-shared.mjs for use in Deno Edge Functions.
+ * This file must stay self-contained (imports only "zod").
  *
  * Every AI result is treated as UNVERIFIED. Nothing produced here is saved
  * as a medication or confirmed record until the user reviews it.

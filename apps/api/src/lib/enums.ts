@@ -1,0 +1,21 @@
+// Mirrors the enum types of the former Postgres schema so mobile/shared code stays compatible.
+export const APP_ROLES = ["super_admin", "admin", "content_manager", "medical_reviewer", "support_staff"] as const;
+export const RELATIONSHIPS = ["self","spouse","father","mother","son","daughter","brother","sister","grandfather","grandmother","grandson","granddaughter","other"] as const;
+export const SEXES = ["male", "female", "other", "unspecified"] as const;
+export const BLOOD_GROUPS = ["A+","A-","B+","B-","AB+","AB-","O+","O-"] as const;
+export const ACCESS_LEVELS = ["viewer", "editor", "manager"] as const;
+export const INVITE_STATUSES = ["pending", "accepted", "declined", "revoked"] as const;
+export const RECORD_TYPES = ["prescription","lab_report","imaging","discharge_summary","vaccination","invoice","other"] as const;
+export const MEDICATION_STATUSES = ["active", "paused", "completed", "discontinued"] as const;
+export const DOSE_STATUSES = ["taken", "skipped", "missed"] as const;
+export const FREQUENCIES = ["daily", "specific_days", "interval", "as_needed"] as const;
+export const METRIC_TYPES = ["weight","height","blood_pressure","blood_glucose","heart_rate","spo2","temperature"] as const;
+export const ALLERGY_SEVERITIES = ["mild", "moderate", "severe", "life_threatening"] as const;
+export const ALLERGEN_TYPES = ["drug", "food", "environmental", "other"] as const;
+export const CONDITION_KINDS = ["chronic", "past_illness", "surgery", "injury", "other"] as const;
+export const EXPENSE_CATEGORIES = ["medicine", "doctor_fee", "hospital", "diagnostic", "other"] as const;
+export const EXTRACTION_STATUSES = ["pending", "processing", "needs_review", "confirmed", "failed"] as const;
+export const LAB_FLAGS = ["low","normal","high","critical_low","critical_high","unknown"] as const;
+export const APPOINTMENT_STATUSES = ["scheduled", "completed", "cancelled", "missed"] as const;
+export const NOTIFICATION_TYPES = ["medication_reminder","appointment_reminder","refill_reminder","follow_up","caregiver_alert","record_reminder","blood_request","system"] as const;
+export const LANGUAGES = ["bn", "en"] as const;

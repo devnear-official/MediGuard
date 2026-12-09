@@ -4,25 +4,26 @@ on:
   pull_request:
 
 jobs:
-  verify:
+  node:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: pnpm }
-      - uses: denoland/setup-deno@v2
-        with: { deno-version: v2.x }
-      - run: sudo apt-get update && sudo apt-get install -y postgresql-16 postgresql-contrib-16
       - run: pnpm install --frozen-lockfile
-      - run: pnpm check:sync
-      - run: pnpm typecheck
-      - run: pnpm test
-      - name: Database migrations + RLS tests
-        run: PGBIN=/usr/lib/postgresql/16/bin pnpm test:db
-      - name: Admin production build
-        run: pnpm build:admin
-        env: { NEXT_PUBLIC_SUPABASE_URL: "https://example.supabase.co", NEXT_PUBLIC_SUPABASE_ANON_KEY: "ci" }
-      - name: Mobile Android bundle
-        run: pnpm bundle:mobile
-        env: { EXPO_PUBLIC_SUPABASE_URL: "https://example.supabase.co", EXPO_PUBLIC_SUPABASE_ANON_KEY: "ci", CI: "1" }
+      - run: pnpm --filter @medibox/api --filter @medibox/web --filter @medibox/shared typecheck
+      # API tests run against a real MongoDB (mongodb-memory-server downloads mongod on first run)
+      - run: pnpm --filter @medibox/api --filter @medibox/shared test
+      - name: Website production build
+        run: pnpm build:web
+        env: { API_URL: "http://localhost:4000" }
+
+  prescription-engine:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip, cache-dependency-path: services/prescription-engine/requirements-dev.txt }
+      - run: pip install -r services/prescription-engine/requirements-dev.txt
+      - run: python -m pytest -q services/prescription-engine/tests

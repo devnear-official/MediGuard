@@ -4,10 +4,6 @@ dist/
 build/
 .next/
 out/
-.expo/
-.expo-shared/
-web-build/
-android/
 ios/
 *.tsbuildinfo
 coverage/
@@ -24,10 +20,18 @@ coverage/
 google-services.json
 GoogleService-Info.plist
 
-# Supabase local
-supabase/.branches
-supabase/.temp
 .pgtest/
 
 .DS_Store
 *.log
+
+# local dev file storage
+.dev-storage/
+storage/
+
+# Python engine
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+benchmark_report.json

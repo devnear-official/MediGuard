@@ -1,0 +1,22 @@
+{
+  "_notice": "STARTER lexicon for suggestions only. It is not a medicine database and has not been reviewed by a pharmacist. The engine never replaces the printed name with a lexicon entry; a match only produces a 'generic_suggestion' for the human reviewer. Extend/replace via LEXICON_PATH after pharmacist review.",
+  "generics": [
+    "paracetamol", "ibuprofen", "diclofenac", "naproxen", "aspirin", "amoxicillin", "amoxicillin + clavulanic acid", "azithromycin", "ciprofloxacin",
+    "cefixime", "cefuroxime", "cefalexin", "metronidazole", "doxycycline", "omeprazole", "esomeprazole", "pantoprazole", "rabeprazole",
+    "domperidone", "ondansetron", "metformin", "glimepiride", "gliclazide", "amlodipine", "atenolol", "bisoprolol", "losartan", "telmisartan",
+    "enalapril", "atorvastatin", "rosuvastatin", "simvastatin", "clopidogrel", "furosemide", "salbutamol", "montelukast", "cetirizine",
+    "fexofenadine", "loratadine", "prednisolone", "dexamethasone", "levothyroxine", "folic acid", "ferrous fumarate", "zinc sulfate",
+    "oral rehydration salts", "vitamin d3", "calcium carbonate", "levofloxacin", "clarithromycin", "ranitidine"
+  ],
+  "brands": {
+    "napa": "paracetamol",
+    "ace": "paracetamol",
+    "seclo": "omeprazole",
+    "losectil": "omeprazole",
+    "maxpro": "esomeprazole",
+    "zimax": "azithromycin",
+    "fexo": "fexofenadine",
+    "montair": "montelukast",
+    "ciprocin": "ciprofloxacin"
+  }
+}
