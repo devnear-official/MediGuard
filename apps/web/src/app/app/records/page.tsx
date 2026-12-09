@@ -33,6 +33,7 @@ function RecordsInner() {
   const [file, setFile] = useState<File | null>(null);
   const [fileErr, setFileErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [inputKey, setInputKey] = useState(0);
   const [err, setErr] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>();
 
@@ -52,7 +53,7 @@ function RecordsInner() {
       if (file) await api(`members/${current!.id}/records/${made.item.id}/file`, { method: "PUT", raw: file, contentType: file.type });
       toast("Record saved");
       void qc.invalidateQueries({ queryKey: ["m", current!.id] });
-      setOpen(false); setFile(null);
+      setOpen(false); setFile(null); setInputKey((k) => k + 1);
     } catch (e) {
       if (created) {
         // The record exists but the file failed: tell the user precisely, keep the record.
@@ -102,7 +103,7 @@ function RecordsInner() {
         <form noValidate onSubmit={(e) => { e.preventDefault(); void submit(e.currentTarget); }} className="space-y-5">
           {err && <Notice tone="danger">{err}</Notice>}
           <FormFields fields={FIELDS} errors={fieldErrors} initial={{ recordType: "prescription" }} />
-          <FileInput onChange={(f) => { setFile(f); setFileErr(validateFile(f)); }} error={fileErr} />
+          <FileInput key={inputKey} onChange={(f) => { setFile(f); setFileErr(validateFile(f)); }} error={fileErr} />
           <div className="flex justify-end gap-2"><Button type="button" variant="secondary" onClick={() => setOpen(false)}>Cancel</Button><Button type="submit" loading={busy}>Save record</Button></div>
         </form>
       </Modal>

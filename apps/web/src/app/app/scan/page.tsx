@@ -18,6 +18,7 @@ export default function ScanPage() {
   const [fileErr, setFileErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const [inputKey, setInputKey] = useState(0);
   // poll while anything is still being analysed
   const q = useMemberQuery<{ items: any[] }>("scans");
   const active = q.data?.items.some((s) => s.status === "queued" || s.status === "processing");
@@ -35,6 +36,7 @@ export default function ScanPage() {
       await api(`members/${current!.id}/scans`, { method: "PUT", raw: file, contentType: file.type });
       toast("Uploaded. Analysis started.");
       setFile(null);
+      setInputKey((k) => k + 1);
       void qc.invalidateQueries({ queryKey: ["m", current!.id] });
     } catch (e) { setErr(errorText(e)); }
     setBusy(false);
@@ -49,7 +51,7 @@ export default function ScanPage() {
         <Card className="mb-8 p-5">
           <h2 className="mb-3 font-semibold">New scan for {current?.fullName}</h2>
           {err && <div className="mb-3"><Notice tone="danger">{err}</Notice></div>}
-          <FileInput onChange={(f) => { setFile(f); setFileErr(validateFile(f)); }} error={fileErr} />
+          <FileInput key={inputKey} onChange={(f) => { setFile(f); setFileErr(validateFile(f)); }} error={fileErr} />
           <Button className="mt-4" loading={busy} disabled={!file} onClick={upload}><Upload className="size-4" aria-hidden />Upload & analyse</Button>
           <p className="mt-3 text-xs text-muted">Tips: lay the paper flat, use good light, fill the frame, avoid shadows and glare.</p>
         </Card>
