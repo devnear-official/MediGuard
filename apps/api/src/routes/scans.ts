@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { Config } from "../config";
 import { handler, validateBody, type AuthedRequest } from "../middleware";
 import { LEVEL, audit, isObjectId, requireMemberAccess } from "../services/access";
+import { userHasAiConsent } from "../services/consent";
 import { MedicalRecord, Prescription } from "../models/health";
 import { ScanJob } from "../models/platform";
 import { engineConfigured } from "../services/engine";
@@ -35,7 +36,7 @@ const confirmBody = z.object({ ...common, items: z.array(item.extend({ verified:
 
 const view = (j: any, withResult = true) => ({
   id: String(j._id), memberId: String(j.memberId), status: j.status, attempts: j.attempts, createdAt: j.createdAt, updatedAt: j.updatedAt,
-  file: j.file ? { mimeType: j.file.mimeType, size: j.file.size } : null, engineVersion: j.engineVersion ?? null,
+  file: j.file ? { mimeType: j.file.mimeType, size: j.file.size } : null, engineVersion: j.engineVersion ?? null, ocrMode: j.ocrMode ?? "native",
   lastError: j.status === "failed" ? j.errorLog?.[j.errorLog.length - 1]?.message ?? "Analysis failed" : null,
   ...(withResult ? { result: j.result ?? null, reviewed: j.reviewed ?? null } : {}),
   confirmedAt: j.confirmedAt ?? null, prescriptionId: j.prescriptionId ? String(j.prescriptionId) : null, medicalRecordId: j.medicalRecordId ? String(j.medicalRecordId) : null,
@@ -67,7 +68,7 @@ export function scanRoutes({ config, storage, worker }: { config: Config; storag
     const mime = sniffMime(body);
     if (!mime) throw badRequest("Only JPEG, PNG, WebP or PDF files are allowed");
     const file = await storage.put(body, mime, `scans/${mid(req)}`);
-    const job = await ScanJob.create({ memberId: mid(req), createdBy: uid(req), file, status: "queued" });
+    const job = await ScanJob.create({ memberId: mid(req), createdBy: uid(req), file, status: "queued", aiConsent: await userHasAiConsent(uid(req)) });
     await audit(uid(req), "scan.upload", "scan", String(job._id), mid(req));
     worker.kick();
     res.status(202).json({ scan: view(job.toObject(), false) });

@@ -5,6 +5,8 @@ import type { AuthService } from "../services/auth";
 import { handler, requireAuth, validateBody, type AuthedRequest } from "../middleware";
 import { User } from "../models/user";
 import { notFound } from "../lib/errors";
+import { AI_CONSENT_VERSION, hasActiveAiConsent, setAiConsent } from "../services/consent";
+import { audit } from "../services/access";
 
 const password = z
   .string()
@@ -46,6 +48,7 @@ export const publicUser = (u: any) => ({
   roles: u.roles ?? [],
   mustChangePassword: !!u.mustChangePassword,
   createdAt: u.createdAt,
+  aiProcessingConsent: hasActiveAiConsent(u.consents),
 });
 
 export function authRoutes(auth: AuthService, opts: { limitless?: boolean } = {}) {
@@ -94,6 +97,17 @@ export function authRoutes(auth: AuthService, opts: { limitless?: boolean } = {}
     const u = await User.findByIdAndUpdate((req as AuthedRequest).userId, { $set: req.body }, { new: true, runValidators: true }).lean();
     if (!u) throw notFound();
     res.json({ user: publicUser(u) });
+  }));
+  /** Consent to send prescription images to the third-party AI service (Gemini). Off until the user explicitly grants it; revocable. */
+  r.get("/consents/ai-processing", guard, handler(async (req, res) => {
+    const u = await User.findById((req as AuthedRequest).userId).select("consents").lean();
+    res.json({ granted: hasActiveAiConsent(u?.consents as any), version: AI_CONSENT_VERSION });
+  }));
+  r.put("/consents/ai-processing", guard, validateBody(z.object({ granted: z.boolean(), version: z.literal(AI_CONSENT_VERSION) }).strict()), handler(async (req, res) => {
+    const id = (req as AuthedRequest).userId;
+    await setAiConsent(id, req.body.granted);
+    await audit(id, req.body.granted ? "consent.ai_processing.grant" : "consent.ai_processing.revoke", "user", id);
+    res.json({ granted: req.body.granted, version: AI_CONSENT_VERSION });
   }));
   return r;
 }

@@ -7,7 +7,7 @@
 | Website (users + admin panel) | Next.js 16 · Tailwind 4 · React Query. Browser → Next BFF → API (tokens in httpOnly cookies) | `apps/web` |
 | API | Node 20+ · Express 5 · **MongoDB (Mongoose)** · Zod · JWT + rotating refresh tokens | `apps/api` |
 | File storage | **Cloudinary** (private/authenticated assets; MongoDB keeps references + metadata) | via `apps/api` |
-| Prescription engine | **Python** · FastAPI · OpenCV · RapidOCR (+ optional Tesseract / Gemini) | `services/prescription-engine` |
+| Prescription engine | **Python** · FastAPI · OpenCV · RapidOCR (+ optional Tesseract) · optional consent-gated Gemini second reader with a field-level fusion layer | `services/prescription-engine` |
 | Shared code | Zod schemas, calculators, schedule logic, i18n | `packages/shared` |
 
 This repository is website-only (the mobile app was removed). The API is plain REST + JWT, so a future app or device can reuse it.
@@ -48,7 +48,7 @@ pnpm typecheck && pnpm test && pnpm build:web
 `pnpm test` runs the API integration tests (real MongoDB via mongodb-memory-server; the first run downloads ~600 MB of `mongod`) and the engine's pytest suite.
 
 ## Documentation
-[Architecture](docs/SYSTEM_ARCHITECTURE.md) · [Database](docs/DATABASE_SCHEMA.md) · [API](docs/API_DOCUMENTATION.md) · [Security](docs/SECURITY.md) · [Prescription engine](services/prescription-engine/README.md) · [AI/engine notes](docs/AI_IMPLEMENTATION.md) · [Deployment](docs/DEPLOYMENT.md) · [Status & known gaps](docs/DEVELOPMENT_STATUS.md) · [Product requirements](docs/PRODUCT_REQUIREMENTS.md)
+[Architecture](docs/SYSTEM_ARCHITECTURE.md) · [Database](docs/DATABASE_SCHEMA.md) · [API](docs/API_DOCUMENTATION.md) · [Security](docs/SECURITY.md) · [Prescription engine](services/prescription-engine/README.md) · [AI/engine notes](docs/AI_IMPLEMENTATION.md) · [Deployment](docs/DEPLOYMENT.md) · [Hybrid OCR design, tests & honest limits](docs/HYBRID_OCR.md) · [Status & known gaps](docs/DEVELOPMENT_STATUS.md) · [Product requirements](docs/PRODUCT_REQUIREMENTS.md)
 
 ## Medical safety
 MediBox organises information. It does not diagnose, prescribe or change doses. Extracted prescription data is **never** treated as verified: the user reviews and confirms every medicine, and no schedule is created until they choose to. In an emergency call **999**. Privacy/Terms pages are drafts and need legal review before launch.

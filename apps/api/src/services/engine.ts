@@ -13,6 +13,13 @@ const medicine = z.object({
 export const EngineResult = z.object({
   schema_version: z.literal("1"), engine_version: z.string(), requires_review: z.literal(true),
   ocr: z.object({ backends: z.array(z.string()), mean_confidence: z.number().nullable() }).passthrough(),
+  // Optional so older engines still validate. Absent = native only.
+  hybrid: z.object({
+    mode: z.string(), gemini_requested: z.boolean(), gemini_used: z.boolean(), skipped_reason: z.string().nullable().optional(),
+    fusion_status: z.enum(["native_only", "agreed", "needs_review", "conflicts"]), summary: z.record(z.string(), z.number()).default({}),
+    fields: z.array(z.object({ field: z.string(), scope: z.string(), status: z.string(), review_required: z.boolean() }).passthrough()).default([]),
+    gemini_only_medicines: z.array(z.record(z.string(), z.unknown())).default([]),
+  }).passthrough().optional(),
   fields: z.record(z.string(), field), medicines: z.array(medicine), tests: z.array(field), warnings: z.array(z.string()), page_count: z.number(), raw_text: z.string(),
 }).passthrough();
 export type EngineResultT = z.infer<typeof EngineResult>;
@@ -20,14 +27,17 @@ export type EngineResultT = z.infer<typeof EngineResult>;
 export class EngineError extends Error {
   constructor(message: string, public retryable: boolean) { super(message); }
 }
-export interface Engine { analyze(bytes: Buffer, mime: string): Promise<EngineResultT> }
+export interface AnalyzeOptions { mode: "native" | "smart" | "full"; geminiConsent: boolean }
+export interface Engine { analyze(bytes: Buffer, mime: string, opts?: AnalyzeOptions): Promise<EngineResultT> }
 
 export const engineConfigured = (c: Config) => !!(c.PRESCRIPTION_SERVICE_URL && c.PRESCRIPTION_SERVICE_TOKEN);
 
 export function httpEngine(c: Config): Engine {
   return {
-    async analyze(bytes, mime) {
+    async analyze(bytes, mime, opts) {
       const form = new FormData();
+      form.append("mode", opts?.mode ?? "native");
+      form.append("gemini_consent", opts?.geminiConsent ? "true" : "false");
       form.append("file", new Blob([new Uint8Array(bytes)], { type: mime }), mime === "application/pdf" ? "rx.pdf" : "rx");
       let res: Response;
       try {

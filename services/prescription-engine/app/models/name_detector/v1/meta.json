@@ -1,0 +1,33 @@
+{
+ "version": "1",
+ "input": 512,
+ "stride": 4,
+ "score_threshold": 0.25,
+ "metrics": {
+  "score_threshold": 0.25,
+  "val": {
+   "precision": 0.6837,
+   "recall": 0.5826,
+   "f1": 0.6291,
+   "tp": 67,
+   "fp": 31,
+   "fn": 48
+  },
+  "test": {
+   "precision": 0.8037,
+   "recall": 0.7544,
+   "f1": 0.7783,
+   "tp": 86,
+   "fp": 21,
+   "fn": 28
+  },
+  "pages": {
+   "train": 160,
+   "val": 20,
+   "test": 20
+  },
+  "iou": 0.5
+ },
+ "sha256": "41a58f18e62b218181a7899e3ce466e9ba4d31380e35409fe560096efa34b76c",
+ "trained_on": "Doctor's Handwritten Prescription BD dataset, page-level split, seed 7"
+}
