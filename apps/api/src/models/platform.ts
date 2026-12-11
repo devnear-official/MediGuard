@@ -66,6 +66,8 @@ const scanSchema = new Schema(
     lockedAt: Date,
     errorLog: [{ _id: false, at: Date, message: { type: String, maxlength: 500 } }],
     engineVersion: String,
+    aiConsent: { type: Boolean, default: false }, // the uploader's active consent to third-party AI at upload time
+    ocrMode: { type: String, enum: ["native", "smart", "full"] }, // mode actually requested from the engine
     result: Schema.Types.Mixed, // raw engine output (immutable after processing)
     reviewed: Schema.Types.Mixed, // user's corrected data (draft until confirmed)
     confirmedAt: Date,

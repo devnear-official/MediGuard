@@ -11,3 +11,10 @@
 - Logging: no health content, tokens or passwords; audit log stores actions + ids only.
 
 **Not done / caveats:** no external penetration test; rate limiting is in-process; no email verification or MFA; Cloudinary and Atlas integrations are untested against live accounts here; MediBox has **not** been assessed against any healthcare-compliance regime (do not claim compliance); Privacy/Terms are drafts needing legal review.
+
+
+## Third-party AI (Gemini) — privacy controls
+* Off by default (`gemini_enabled=false`, `ocr_mode=native`). Sending an image requires **all** of: Super Admin switch on, mode ≠ native, the uploader's explicit versioned consent (checked at upload and again at processing), and an unspent daily limit. Otherwise nothing leaves the server.
+* The API key exists only in the engine's environment; it travels in a request header, never in a URL, the database, settings, logs or the web app.
+* Only images and the machine-read text are sent (downscaled to ≤1800 px). Prescription text/results are never logged; the engine logs request id, status, latency and token counts.
+* Consent can be revoked at any time (history kept). Not yet implemented: automatic retention/deletion of stored scans, per-patient (rather than per-uploader) consent.

@@ -9,7 +9,7 @@ import { FamilyMember } from "../models/family";
 import { AuthToken, User } from "../models/user";
 import { ORG_PERMISSIONS, ORG_TYPES, OrgAssignment, Organization, ScanJob } from "../models/platform";
 import { audit, isObjectId } from "../services/access";
-import { SETTING_DEFAULTS, allSettings, isSettingKey, setSetting } from "../services/settings";
+import { SETTING_DEFAULTS, allSettings, isSettingKey, setSetting, validateSetting } from "../services/settings";
 import { badRequest, conflict, forbidden, notFound } from "../lib/errors";
 
 const uid = (req: Request) => (req as AuthedRequest).userId;
@@ -252,10 +252,14 @@ export function adminRoutes(auth: AuthService) {
   }));
 
   r.get("/settings", superOnly, handler(async (_req, res) => { res.json({ settings: await allSettings() }); }));
-  r.put("/settings", superOnly, validateBody(z.record(z.string(), z.boolean())), handler(async (req, res) => {
-    for (const [k, v] of Object.entries(req.body as Record<string, boolean>)) {
+  r.put("/settings", superOnly, validateBody(z.record(z.string(), z.union([z.boolean(), z.string().max(40), z.number()]))), handler(async (req, res) => {
+    const entries = Object.entries(req.body as Record<string, unknown>);
+    for (const [k, v] of entries) {  // validate everything first so a bad value never leaves a half-applied update
       if (!isSettingKey(k)) throw badRequest(`Unknown setting: ${k}`);
-      await setSetting(k, v, uid(req));
+      if (!validateSetting(k, v).success) throw badRequest(`Invalid value for ${k}`);
+    }
+    for (const [k, v] of entries) {
+      await setSetting(k as any, v, uid(req));
       await audit(uid(req), "settings.update", "setting", k);
     }
     res.json({ settings: await allSettings(), available: Object.keys(SETTING_DEFAULTS) });

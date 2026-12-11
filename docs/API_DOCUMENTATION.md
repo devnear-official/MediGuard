@@ -41,3 +41,13 @@ Medicines: `GET|POST medications`, `GET|PATCH|DELETE medications/:id` (schedules
 
 ## Engine contract (API → `services/prescription-engine`)
 `POST /v1/analyze` multipart `file`, `Authorization: Bearer <ENGINE_TOKEN>` → schema v1 (`apps/api/src/services/engine.ts` validates it; mismatches fail the job without retry).
+
+
+## AI-assistance consent and OCR policy (added with the hybrid reader)
+| Method | Path | Who | Notes |
+|---|---|---|---|
+| GET | `/auth/consents/ai-processing` | signed-in user | `{ granted, version }` |
+| PUT | `/auth/consents/ai-processing` | signed-in user | body `{ granted: boolean, version }`; `version` must equal the current disclosure version, else 400. Audited. |
+| GET/PUT | `/admin/settings` | Super Admin | adds `gemini_enabled` (bool, default false), `ocr_mode` (`native`\|`smart`\|`full`, default `native`), `gemini_daily_limit` (int 0–100000, default 200). Invalid values/unknown keys → 400. |
+
+Scan results (`GET /members/:id/scans/:scanId`) gain `ocrMode` and `result.hybrid` (see docs/HYBRID_OCR.md).

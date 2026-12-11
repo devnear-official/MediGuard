@@ -35,3 +35,6 @@ __pycache__/
 *.pyc
 .pytest_cache/
 benchmark_report.json
+
+# local datasets (large, licence unverified)
+Doctor*Handwritten Prescription BD dataset/
