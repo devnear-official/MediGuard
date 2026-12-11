@@ -40,12 +40,56 @@ class Medicine(BaseModel):
     instructions: FieldResult
     flags: list[str] = Field(default_factory=list)
     needs_review: bool = True
+    source: str = "ocr"                    # "ocr" | "handwriting_model" (name proposed by the handwritten-name model)
+    region: list[float] | None = None      # [x1, y1, x2, y2] normalised box on `region_page` (handwriting model only)
+    region_page: int = 0
 
 
 class OcrInfo(BaseModel):
     backends: list[str]
     mean_confidence: float | None
     quality: dict[str, float] = Field(default_factory=dict)
+
+
+class HandwritingRegion(BaseModel):
+    """A handwritten medicine-name region found on the page and what the closed-vocabulary name model made of it."""
+
+    page: int = 0
+    box: list[float]                       # normalised [x1, y1, x2, y2]
+    detector_score: float
+    status: str                            # accepted | uncertain | unknown
+    name: str | None = None                # only when accepted
+    generic: str | None = None
+    probability: float = 0.0               # calibrated model estimate, not a guarantee
+    candidates: list[dict] = Field(default_factory=list)
+    matched_medicine: int | None = None    # index into `medicines` when it is the same medicine the text OCR found
+
+
+class HandwritingInfo(BaseModel):
+    used: bool = False
+    detector: dict | None = None
+    recognizer: dict | None = None
+    regions: list[HandwritingRegion] = Field(default_factory=list)
+    vocabulary_note: str = "Closed vocabulary: only medicine names seen in training can be named; everything else is reported as unreadable."
+
+
+class HybridInfo(BaseModel):
+    """What the optional Gemini second reader did, and the field-by-field comparison with the native OCR."""
+
+    mode: str = "native"                 # native | smart | full  (what was requested)
+    gemini_requested: bool = False
+    gemini_used: bool = False
+    skipped_reason: str | None = None    # mode_native | no_consent | gemini_disabled | no_api_key | smart_not_needed | error:<kind>
+    smart_triggers: list[str] = Field(default_factory=list)
+    model: str | None = None
+    request_id: str | None = None
+    latency_ms: int | None = None
+    prompt_tokens: int | None = None
+    output_tokens: int | None = None
+    fusion_status: str = "native_only"   # native_only | agreed | needs_review | conflicts
+    summary: dict[str, int] = Field(default_factory=dict)
+    fields: list[dict] = Field(default_factory=list)
+    gemini_only_medicines: list[dict] = Field(default_factory=list)
 
 
 class AnalysisResult(BaseModel):
@@ -59,3 +103,5 @@ class AnalysisResult(BaseModel):
     warnings: list[str]
     page_count: int
     raw_text: str
+    hybrid: HybridInfo = Field(default_factory=HybridInfo)
+    handwriting: HandwritingInfo = Field(default_factory=HandwritingInfo)

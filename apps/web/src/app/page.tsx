@@ -1,7 +1,7 @@
 import Link from "next/link";
 import {
   ArrowRight, CalendarDays, FileText, FlaskConical, HeartPulse, Lock, Pill, QrCode, ShieldCheck, Users, Wallet,
-  Check, ScanLine, Bot, MapPin, Share2, Eye,
+  Check, ScanLine, Bot, Share2, Eye,
 } from "lucide-react";
 import { Logo } from "@/components/logo";
 
@@ -19,7 +19,6 @@ const FEATURES = [
 
 const SOON = [
   { icon: Bot, label: "Health assistant" },
-  { icon: MapPin, label: "Hospital & pharmacy finder" },
 ];
 
 export default function Landing() {
@@ -32,6 +31,7 @@ export default function Landing() {
             <a href="#features" className="hover:text-teal-700">Features</a>
             <a href="#emergency" className="hover:text-teal-700">Emergency ID</a>
             <a href="#privacy" className="hover:text-teal-700">Privacy</a>
+            <Link href="/directory" className="hover:text-teal-700">Hospital &amp; pharmacy finder</Link>
           </nav>
           <div className="flex items-center gap-2">
             <Link href="/login" className="rounded-xl px-3.5 py-2 text-sm font-medium text-ink-soft hover:bg-teal-50">Sign in</Link>
@@ -204,7 +204,7 @@ export default function Landing() {
         <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 text-sm text-muted sm:px-6 md:flex-row md:items-center md:justify-between">
           <Logo />
           <p className="max-w-xl">MediBox helps you organise health information. It does not diagnose, prescribe or replace a doctor. In an emergency, call 999.</p>
-          <nav aria-label="Legal" className="flex gap-5"><Link href="/privacy" className="hover:text-teal-700">Privacy</Link><Link href="/terms" className="hover:text-teal-700">Terms</Link></nav>
+          <nav aria-label="Legal" className="flex gap-5"><Link href="/privacy" className="hover:text-teal-700">Privacy</Link><Link href="/terms" className="hover:text-teal-700">Terms</Link><Link href="/directory" className="hover:text-teal-700">Directory</Link></nav>
         </div>
       </footer>
     </div>

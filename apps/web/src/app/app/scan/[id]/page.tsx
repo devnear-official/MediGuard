@@ -8,7 +8,7 @@ import { useEffect, useState } from "react";
 import { emptySchedule, ScheduleEditor, scheduleError, toApi, type ScheduleDraft } from "@/components/schedule-editor";
 import { Badge, Button, Card, ConfirmDialog, ErrorState, Input, ListSkeleton, Notice, Select, Textarea, useToast, cn } from "@/components/ui";
 import { ApiError, api, errorText } from "@/lib/api";
-import { flagText, SCAN_STATUS, type EngineMedicine, type EngineResult, type FieldRes } from "@/lib/scan";
+import { flagText, HYBRID_STATUS, skipText, SCAN_STATUS, type EngineMedicine, type EngineResult, type FieldRes, type HybridField } from "@/lib/scan";
 import { useMembers } from "@/lib/hooks";
 
 interface Item { medicineName: string; strength: string; dosageForm: string; route: string; dose: string; dosePattern: string; frequencyText: string; timing: string; durationDays: string; instructions: string; refill: string; verified: boolean; src?: EngineMedicine }
@@ -59,8 +59,39 @@ function Conf({ f }: { f?: FieldRes }) {
   return <span className={cn("text-[11px] font-medium", tone)} title={flagText(f.flags)}>{label} · {Math.round(f.confidence * 100)}%{flagText(f.flags) ? ` · ${flagText(f.flags)}` : ""}</span>;
 }
 
-function Labeled({ label, f, children }: { label: string; f?: FieldRes; children: React.ReactNode }) {
-  return <div className="space-y-1">{children}{f !== undefined && <Conf f={f} />}<span className="sr-only">{label}</span></div>;
+/** What each reader saw, when the AI second reader ran. Agreement lowers risk; it never replaces checking the original. */
+function Hyb({ h }: { h?: HybridField }) {
+  if (!h || (h.status === "native_only" && !h.review_required)) return null;
+  const st = HYBRID_STATUS[h.status];
+  const bad = h.status === "conflicting" || h.status === "candidate" || h.status === "unreadable";
+  return (
+    <div className={cn("rounded-lg border px-2.5 py-1.5 text-[11px]", bad ? "border-danger/30 bg-danger-bg/50" : "border-line bg-paper")}>
+      <Badge tone={st.tone}>{st.label}</Badge>
+      {(h.status === "conflicting" || h.status === "candidate") && (
+        <p className="mt-1 text-ink-soft">MediBox read: <strong>{h.native_result ?? "nothing"}</strong> · AI reader: <strong>{h.gemini_result ?? "nothing"}</strong>{h.alternatives.length ? <> · other possibilities: {h.alternatives.join(", ")}</> : null}. <em>Neither is confirmed. Check the original.</em></p>
+      )}
+      {flagText(h.flags) && <p className="mt-1 text-ink-soft">{flagText(h.flags)}</p>}
+    </div>
+  );
+}
+
+function Labeled({ label, f, h, children }: { label: string; f?: FieldRes; h?: HybridField; children: React.ReactNode }) {
+  return <div className="space-y-1">{children}{f !== undefined && <Conf f={f} />}<Hyb h={h} /><span className="sr-only">{label}</span></div>;
+}
+
+/** Which readers ran on this document and what they concluded. */
+function ReaderStatus({ result }: { result: EngineResult }) {
+  const h = result.hybrid;
+  const used = !!h?.gemini_used;
+  return (
+    <Notice tone={h?.fusion_status === "conflicts" ? "warn" : "info"} title="How this prescription was read">
+      <ul className="list-inside list-disc space-y-0.5 text-sm">
+        <li>MediBox reader: <strong>done</strong> ({result.ocr.backends.join(", ")}).</li>
+        <li>AI second reader: <strong>{used ? "used" : "not used"}</strong>{!used && h?.skipped_reason ? `: ${skipText(h.skipped_reason)}` : ""}</li>
+        {used && h && <li>Comparison: {h.summary.agreed ?? 0} fields agree, {h.summary.conflicting ?? 0} conflict{(h.summary.candidates ?? 0) > 0 ? `, ${h.summary.candidates} possible extra reading(s) from the AI reader` : ""}. {h.fusion_status === "agreed" ? "Agreement is not proof, so still check the details." : "Conflicts are highlighted below."}</li>}
+      </ul>
+    </Notice>
+  );
 }
 
 function Review({ scan, memberId, canEdit }: { scan: any; memberId: string; canEdit: boolean }) {
@@ -69,9 +100,11 @@ function Review({ scan, memberId, canEdit }: { scan: any; memberId: string; canE
   const result: EngineResult | null = scan.result;
   const [d, setD] = useState<Draft>(() => (scan.reviewed ? fromReviewed(scan.reviewed, result) : result ? fromEngine(result) : fromEngine({ fields: {}, medicines: [], tests: [], warnings: [], ocr: { backends: [], mean_confidence: null }, raw_text: "" })));
   const [busy, setBusy] = useState<"" | "save" | "confirm">("");
+  const [active, setActive] = useState<number | null>(null); // medicine index highlighted on the image
   const [err, setErr] = useState("");
   const [fieldErr, setFieldErr] = useState<Record<string, string[]>>({});
   const base = `members/${memberId}/scans/${scan.id}`;
+  const hyb = (scope: string, field: string) => result?.hybrid?.fields.find((x) => x.scope === scope && x.field === field);
   const set = (patch: Partial<Draft>) => setD((x) => ({ ...x, ...patch }));
   const setItem = (i: number, patch: Partial<Item>) => setD((x) => ({ ...x, items: x.items.map((it, k) => (k === i ? { ...it, ...patch, ...("verified" in patch ? {} : { verified: false }) } : it)) }));
   const flagged = d.items.filter((i) => i.src?.needs_review && !i.verified).length;
@@ -96,12 +129,45 @@ function Review({ scan, memberId, canEdit }: { scan: any; memberId: string; canE
         <Card className="p-3">
           <p className="mb-2 px-1 text-sm font-medium">Original prescription</p>
           {isPdf ? <iframe src={fileUrl} title="Original prescription (PDF)" className="h-[70vh] w-full rounded-xl border border-line" />
-            : /* eslint-disable-next-line @next/next/no-img-element */ <img src={fileUrl} alt="Your uploaded prescription" className="max-h-[75vh] w-full rounded-xl border border-line object-contain" />}
-          <p className="mt-2 px-1 text-xs text-muted">Compare each detail on the right with this image. The original is kept unchanged.</p>
+            : (
+              <div className="relative inline-block max-w-full">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={fileUrl} alt="Your uploaded prescription" className="block max-h-[75vh] max-w-full rounded-xl border border-line" />
+                {(result?.handwriting?.regions ?? []).filter((r) => r.page === 0).map((r, k) => {
+                  const mi = r.matched_medicine;
+                  const on = mi != null && mi === active;
+                  const tone = r.status === "accepted" ? "border-teal-500" : r.status === "uncertain" ? "border-warn border-dashed" : "border-danger border-dashed";
+                  return (
+                    <button key={k} type="button" onClick={() => { if (mi != null) { setActive(mi); document.getElementById(`med-${mi}`)?.scrollIntoView({ behavior: "smooth", block: "center" }); } }}
+                      title={r.status === "accepted" ? `Possible: ${r.name} (model estimate ${Math.round(r.probability * 100)}%). Check it.` : r.status === "uncertain" ? `Hard to read. Could be: ${r.candidates.map((c) => c.name).join(", ")}` : "Handwriting here could not be read: please read it yourself"}
+                      aria-label={r.status === "accepted" ? `Handwritten medicine name, possibly ${r.name}` : "Handwritten text the system could not read"}
+                      className={cn("absolute rounded-sm border-2 bg-teal-500/10 transition", tone, on && "bg-yellow-300/40 ring-4 ring-yellow-400")}
+                      style={{ left: `${r.box[0] * 100}%`, top: `${r.box[1] * 100}%`, width: `${(r.box[2] - r.box[0]) * 100}%`, height: `${(r.box[3] - r.box[1]) * 100}%` }} />
+                  );
+                })}
+              </div>
+            )}
+          <p className="mt-2 px-1 text-xs text-muted">Compare each detail on the right with this image. The original is kept unchanged.{result?.handwriting?.regions?.length ? " Boxes mark handwritten medicine names the system found: solid = it has a suggestion, dashed = it could not read it. Click a box to jump to its medicine." : ""}</p>
         </Card>
       </div>
 
       <div className="space-y-5">
+        {result && <ReaderStatus result={result} />}
+        {result?.hybrid?.gemini_only_medicines.length ? (
+          <Notice tone="warn" title="The AI reader also saw something the first reading missed">
+            <p className="mb-1 text-sm">These are <strong>unconfirmed possibilities</strong> and were NOT added. If you see them on the paper, use “Add a medicine I can see on the paper”.</p>
+            <ul className="list-inside list-disc text-sm">{result.hybrid.gemini_only_medicines.map((c, i) => <li key={i}>{c.name ?? "(unreadable name)"}{c.strength ? ` ${c.strength}` : ""}{c.alternatives.length ? `, could also be: ${c.alternatives.join(", ")}` : ""} <span className="text-muted">({c.legibility})</span></li>)}</ul>
+          </Notice>
+        ) : null}
+        {(() => {
+          const unread = (result?.handwriting?.regions ?? []).filter((r) => r.status !== "accepted" && r.matched_medicine == null);
+          return unread.length ? (
+            <Notice tone="warn" title={`${unread.length} handwritten name${unread.length === 1 ? "" : "s"} could not be read`}>
+              <p className="mb-1 text-sm">The system found handwriting that looks like a medicine name but it is not one it knows. These were <strong>not added</strong>; read them on the image (dashed boxes) and add them yourself.</p>
+              <ul className="list-inside list-disc text-sm">{unread.map((r, k) => <li key={k}>{r.status === "uncertain" ? `Hard to read. Closest guesses: ${r.candidates.slice(0, 3).map((c) => `${c.name} (${Math.round(c.probability * 100)}%)`).join(", ")}. Do not rely on these.` : "Not one of the medicines the model knows."}</li>)}</ul>
+            </Notice>
+          ) : null;
+        })()}
         {result?.warnings?.length ? <Notice tone="warn" title="Reading quality">{result.warnings.map((w) => ({ blurry_image: "The photo looks blurry.", low_resolution: "The photo has low resolution.", low_contrast: "Low contrast.", low_mean_ocr_confidence: "Much of the text was hard to read.", no_medicines_detected: "No medicines were detected — add them by hand from the image.", image_quality_may_reduce_accuracy: "Image quality may reduce accuracy." } as Record<string, string>)[w] ?? null).filter(Boolean).join(" ")}</Notice> : null}
         {flagged > 0 && <Notice tone="warn"><strong>{flagged} medicine{flagged === 1 ? "" : "s"} need{flagged === 1 ? "s" : ""} extra attention</strong> — marked below. Check against the image, correct anything wrong, then tick “I checked this”.</Notice>}
         {err && <Notice tone="danger">{err}</Notice>}
@@ -109,12 +175,12 @@ function Review({ scan, memberId, canEdit }: { scan: any; memberId: string; canE
         <Card className="p-5">
           <h2 className="mb-3 font-semibold">Prescription details</h2>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Labeled label="Doctor" f={result?.fields.doctor_name}><Input label="Doctor" value={d.doctorName} onChange={(e) => set({ doctorName: e.target.value })} disabled={!canEdit} /></Labeled>
+            <Labeled label="Doctor" f={result?.fields.doctor_name} h={hyb("header", "doctor_name")}><Input label="Doctor" value={d.doctorName} onChange={(e) => set({ doctorName: e.target.value })} disabled={!canEdit} /></Labeled>
             <Labeled label="Specialty" f={result?.fields.doctor_specialty}><Input label="Specialty" value={d.doctorSpecialty} onChange={(e) => set({ doctorSpecialty: e.target.value })} disabled={!canEdit} /></Labeled>
             <Labeled label="Hospital / chamber" f={result?.fields.facility}><Input label="Hospital / chamber" value={d.chamber} onChange={(e) => set({ chamber: e.target.value })} disabled={!canEdit} /></Labeled>
-            <Labeled label="Date" f={result?.fields.prescription_date}><Input label="Prescription date" type="date" value={d.issuedDate} onChange={(e) => set({ issuedDate: e.target.value })} disabled={!canEdit} error={fieldErr.issuedDate?.[0]} /></Labeled>
-            <Labeled label="Patient" f={result?.fields.patient_name}><Input label="Patient name on the prescription" value={d.patientName} onChange={(e) => set({ patientName: e.target.value })} disabled={!canEdit} /></Labeled>
-            <Labeled label="Diagnosis" f={result?.fields.diagnosis}><Input label="Diagnosis" value={d.diagnosis} onChange={(e) => set({ diagnosis: e.target.value })} disabled={!canEdit} /></Labeled>
+            <Labeled label="Date" f={result?.fields.prescription_date} h={hyb("header", "prescription_date")}><Input label="Prescription date" type="date" value={d.issuedDate} onChange={(e) => set({ issuedDate: e.target.value })} disabled={!canEdit} error={fieldErr.issuedDate?.[0]} /></Labeled>
+            <Labeled label="Patient" f={result?.fields.patient_name} h={hyb("header", "patient_name")}><Input label="Patient name on the prescription" value={d.patientName} onChange={(e) => set({ patientName: e.target.value })} disabled={!canEdit} /></Labeled>
+            <Labeled label="Diagnosis" f={result?.fields.diagnosis} h={hyb("header", "diagnosis")}><Input label="Diagnosis" value={d.diagnosis} onChange={(e) => set({ diagnosis: e.target.value })} disabled={!canEdit} /></Labeled>
             <div className="sm:col-span-2"><Labeled label="Advice" f={result?.fields.advice}><Textarea label="Advice" value={d.advice} onChange={(e) => set({ advice: e.target.value })} disabled={!canEdit} /></Labeled></div>
             <div className="sm:col-span-2"><Labeled label="Follow-up" f={result?.fields.follow_up}><Input label="Follow-up" value={d.followUp} onChange={(e) => set({ followUp: e.target.value })} disabled={!canEdit} /></Labeled></div>
             <div className="sm:col-span-2"><Textarea label="Tests advised" hint="One per line" value={d.testsText} onChange={(e) => set({ testsText: e.target.value })} disabled={!canEdit} /></div>
@@ -125,20 +191,21 @@ function Review({ scan, memberId, canEdit }: { scan: any; memberId: string; canE
         {d.items.map((it, i) => {
           const s = it.src;
           return (
-            <Card key={i} className={cn("p-5", s?.needs_review && !it.verified && "border-warn/40")}>
+            <Card key={i} className={cn("p-5", s?.needs_review && !it.verified && "border-warn/40", active === i && "ring-2 ring-yellow-400")}>
+              <span id={`med-${i}`} className="sr-only" />
               <div className="mb-3 flex items-start justify-between gap-2">
-                <div>{s && <p className="text-xs text-muted">Read from: “{s.raw_text}”</p>}{s?.generic_suggestion && <p className="mt-0.5 text-xs text-info">Possible generic: {s.generic_suggestion.generic} <span className="text-muted">(a suggestion only, not verified)</span></p>}</div>
+                <div onMouseEnter={() => setActive(i)} onFocus={() => setActive(i)}>{s?.source === "handwriting_model" ? <p className="text-xs text-warn">Handwritten. The name is a <strong>model suggestion</strong> ({Math.round((s.name.confidence ?? 0) * 100)}% estimate, fixed medicine list only). Strength and dose were not read: fill them in from the paper.</p> : s && <p className="text-xs text-muted">Read from: “{s.raw_text}”</p>}{s?.generic_suggestion && <p className="mt-0.5 text-xs text-info">Possible generic: {s.generic_suggestion.generic} <span className="text-muted">(a suggestion only, not verified)</span></p>}</div>
                 {canEdit && <button aria-label="Remove medicine" onClick={() => set({ items: d.items.filter((_, k) => k !== i) })} className="grid size-9 place-items-center rounded-lg text-danger hover:bg-danger-bg"><Trash2 className="size-4" /></button>}
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
-                <div className="sm:col-span-2"><Labeled label="Medicine name" f={s?.name}><Input label="Medicine name (as printed)" value={it.medicineName} onChange={(e) => setItem(i, { medicineName: e.target.value })} disabled={!canEdit} /></Labeled></div>
-                <Labeled label="Strength" f={s?.strength}><Input label="Strength" value={it.strength} onChange={(e) => setItem(i, { strength: e.target.value })} disabled={!canEdit} /></Labeled>
+                <div className="sm:col-span-2"><Labeled label="Medicine name" f={s?.name} h={hyb(`medicine:${i}`, "name")}><Input label="Medicine name (as printed)" value={it.medicineName} onChange={(e) => setItem(i, { medicineName: e.target.value })} disabled={!canEdit} /></Labeled></div>
+                <Labeled label="Strength" f={s?.strength} h={hyb(`medicine:${i}`, "strength")}><Input label="Strength" value={it.strength} onChange={(e) => setItem(i, { strength: e.target.value })} disabled={!canEdit} /></Labeled>
                 <Labeled label="Form" f={s?.dose_form}><Input label="Form" value={it.dosageForm} onChange={(e) => setItem(i, { dosageForm: e.target.value })} disabled={!canEdit} placeholder="tablet, syrup…" /></Labeled>
-                <Labeled label="Dose pattern" f={s?.dose_pattern}><Input label="Dose pattern" value={it.dosePattern} onChange={(e) => setItem(i, { dosePattern: e.target.value })} disabled={!canEdit} placeholder="1+0+1" hint="morning + noon + night" error={fieldErr.items?.[0]?.includes("dosePattern") ? "Use a format like 1+0+1" : undefined} /></Labeled>
-                <Labeled label="Frequency" f={s?.frequency}><Input label="Frequency" value={it.frequencyText} onChange={(e) => setItem(i, { frequencyText: e.target.value })} disabled={!canEdit} placeholder="OD, BD, TDS, QID, HS, SOS" /></Labeled>
+                <Labeled label="Dose pattern" f={s?.dose_pattern} h={hyb(`medicine:${i}`, "dose_pattern")}><Input label="Dose pattern" value={it.dosePattern} onChange={(e) => setItem(i, { dosePattern: e.target.value })} disabled={!canEdit} placeholder="1+0+1" hint="morning + noon + night" error={fieldErr.items?.[0]?.includes("dosePattern") ? "Use a format like 1+0+1" : undefined} /></Labeled>
+                <Labeled label="Frequency" f={s?.frequency} h={hyb(`medicine:${i}`, "frequency")}><Input label="Frequency" value={it.frequencyText} onChange={(e) => setItem(i, { frequencyText: e.target.value })} disabled={!canEdit} placeholder="OD, BD, TDS, QID, HS, SOS" /></Labeled>
                 <Labeled label="Dose" f={s?.dose}><Input label="Amount per dose" value={it.dose} onChange={(e) => setItem(i, { dose: e.target.value })} disabled={!canEdit} /></Labeled>
                 <Labeled label="Food" f={s?.timing}><Select label="With food" value={it.timing} onChange={(e) => setItem(i, { timing: e.target.value })} options={TIMING} disabled={!canEdit} /></Labeled>
-                <Labeled label="Duration" f={s?.duration}><Input label="Duration (days)" type="number" min={1} value={it.durationDays} onChange={(e) => setItem(i, { durationDays: e.target.value })} disabled={!canEdit} /></Labeled>
+                <Labeled label="Duration" f={s?.duration} h={hyb(`medicine:${i}`, "duration")}><Input label="Duration (days)" type="number" min={1} value={it.durationDays} onChange={(e) => setItem(i, { durationDays: e.target.value })} disabled={!canEdit} /></Labeled>
                 <Labeled label="Route" f={s?.route}><Input label="Route" value={it.route} onChange={(e) => setItem(i, { route: e.target.value })} disabled={!canEdit} placeholder="oral, topical…" /></Labeled>
                 <div className="sm:col-span-2"><Labeled label="Instructions" f={s?.instructions}><Input label="Instructions" value={it.instructions} onChange={(e) => setItem(i, { instructions: e.target.value })} disabled={!canEdit} /></Labeled></div>
               </div>

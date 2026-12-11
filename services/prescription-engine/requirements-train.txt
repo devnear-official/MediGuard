@@ -1,0 +1,6 @@
+# only needed to (re)train the handwriting models: see training/
+-r requirements.txt
+torch>=2.3
+torchvision>=0.18
+onnx>=1.16
+onnxscript>=0.1

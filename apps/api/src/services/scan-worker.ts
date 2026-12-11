@@ -1,5 +1,7 @@
 import { ScanJob } from "../models/platform";
-import type { Engine } from "./engine";
+import { userHasAiConsent } from "./consent";
+import { getSetting } from "./settings";
+import type { AnalyzeOptions, Engine } from "./engine";
 import { EngineError } from "./engine";
 import type { Storage } from "./storage";
 
@@ -21,6 +23,19 @@ export function createScanWorker({ storage, engine, log }: { storage: Storage; e
     );
   }
 
+  /**
+   * Gemini is used only when ALL hold: super-admin enabled it, mode isn't "native", the uploader's consent is active now and was
+   * active at upload, and today's Gemini budget isn't spent. Anything else silently means native-only (never a failure).
+   */
+  async function optionsFor(job: { createdBy?: unknown; aiConsent?: boolean | null }): Promise<AnalyzeOptions> {
+    const [enabled, mode, limit] = await Promise.all([getSetting("gemini_enabled"), getSetting("ocr_mode"), getSetting("gemini_daily_limit")]);
+    if (!enabled || mode === "native" || limit <= 0 || !job.aiConsent || !(await userHasAiConsent(String(job.createdBy)))) return { mode: "native", geminiConsent: false };
+    const since = new Date();
+    since.setUTCHours(0, 0, 0, 0);
+    if ((await ScanJob.countDocuments({ "result.hybrid.gemini_used": true, updatedAt: { $gte: since } })) >= limit) return { mode: "native", geminiConsent: false };
+    return { mode, geminiConsent: true };
+  }
+
   /** Processes at most one job; returns false when the queue is empty. */
   async function processOnce(): Promise<boolean> {
     const job = await claim();
@@ -29,8 +44,9 @@ export function createScanWorker({ storage, engine, log }: { storage: Storage; e
       if (!job.file?.publicId) throw new EngineError("Job has no file", false);
       const bytes = await storage.get({ publicId: job.file.publicId, resourceType: job.file.resourceType as "image" | "raw" });
       if (!bytes) throw new EngineError("Original file could not be read from storage", job.attempts < MAX_ATTEMPTS);
-      const result = await engine.analyze(bytes, job.file.mimeType!);
-      job.set({ status: "needs_review", result, engineVersion: result.engine_version, lockedAt: undefined });
+      const opts = await optionsFor(job);
+      const result = await engine.analyze(bytes, job.file.mimeType!, opts);
+      job.set({ status: "needs_review", result, ocrMode: opts.mode, engineVersion: result.engine_version, lockedAt: undefined });
       await job.save();
       log.info({ scan: String(job._id), medicines: result.medicines.length }, "scan analysed");
     } catch (e) {
