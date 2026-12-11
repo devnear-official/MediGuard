@@ -4,7 +4,7 @@ import { Ambulance, Building2, Clock, Droplets, ExternalLink, FlaskConical, Hosp
 import { Logo } from "@/components/logo";
 import { API_BASE } from "@/lib/session";
 
-export const metadata: Metadata = { title: "Hospital & pharmacy directory · MediBox" };
+export const metadata: Metadata = { title: "Hospital & pharmacy directory" };
 export const dynamic = "force-dynamic"; // always the live list from the database; never a build-time snapshot
 
 const TYPES = [
