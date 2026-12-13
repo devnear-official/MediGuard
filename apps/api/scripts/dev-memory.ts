@@ -1,3 +1,4 @@
+import "dotenv/config";
 /**
  * Try MediBox with NO database setup: in-memory MongoDB + in-memory file store. EVERYTHING IS LOST on exit.
  * For real use set MONGODB_URI / CLOUDINARY_* in .env and run `pnpm dev`.

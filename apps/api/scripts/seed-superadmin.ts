@@ -1,3 +1,4 @@
+import "dotenv/config";
 /**
  * One-time Super Admin seed:  pnpm --filter @medibox/api seed:superadmin
  * Reads SUPERADMIN_EMAIL / SUPERADMIN_PASSWORD from .env. Safe to run repeatedly — it never recreates
