@@ -40,9 +40,10 @@ class Medicine(BaseModel):
     instructions: FieldResult
     flags: list[str] = Field(default_factory=list)
     needs_review: bool = True
-    source: str = "ocr"                    # "ocr" | "handwriting_model" (name proposed by the handwritten-name model)
+    source: str = "ocr"                    # "ocr" | "handwriting_model" | "ai" (AI second reader)
     region: list[float] | None = None      # [x1, y1, x2, y2] normalised box on `region_page` (handwriting model only)
     region_page: int = 0
+    alternatives: list[str] = Field(default_factory=list)  # other plausible readings of the name (AI reader)
 
 
 class OcrInfo(BaseModel):
@@ -82,6 +83,7 @@ class HybridInfo(BaseModel):
     skipped_reason: str | None = None    # mode_native | no_consent | gemini_disabled | no_api_key | smart_not_needed | error:<kind>
     smart_triggers: list[str] = Field(default_factory=list)
     model: str | None = None
+    provider: str | None = None          # claude | gemini (gemini_* field names are kept for both, for compatibility)
     request_id: str | None = None
     latency_ms: int | None = None
     prompt_tokens: int | None = None

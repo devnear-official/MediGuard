@@ -82,17 +82,17 @@ export default function Settings() {
 
         <Card className="p-5">
           <h2 className="mb-1 flex items-center gap-2 font-semibold"><Sparkles className="size-4 text-teal-600" aria-hidden />AI assistance for prescription reading</h2>
-          <p className="mb-3 text-sm text-ink-soft">MediBox reads prescriptions with its own reader on our servers. If you allow it, and the administrator has switched it on, an <strong>AI second reader (Google Gemini)</strong> can also look at difficult prescriptions and the two readings are compared. You always check and confirm every medicine yourself.</p>
+          <p className="mb-3 text-sm text-ink-soft">MediBox reads prescriptions with its own reader on our servers. If you allow it, and the administrator has switched it on, an <strong>AI second reader (Anthropic Claude or Google Gemini)</strong> can also read your prescription, including handwriting, and fill in the form for you to check. You always check and confirm every medicine yourself.</p>
           <ul className="mb-4 list-inside list-disc space-y-1 text-sm text-ink-soft">
-            <li>If you allow it, the <strong>prescription image</strong> (and the text MediBox read from it) is sent to Google to be read. It may contain names, doctors, diagnoses and medicines.</li>
+            <li>If you allow it, the <strong>prescription image</strong> (and the text MediBox read from it) is sent to Anthropic or Google (whichever the administrator has set up) to be read. It may contain names, doctors, diagnoses and medicines.</li>
             <li>It is sent only for scans you upload while this is on, and only when the reading looks uncertain (or always, if the administrator chose full checking).</li>
             <li>Turn it off any time. Scans already processed are not recalled. Without it, scanning works the same, with MediBox’s own reader only.</li>
-            <li>Google’s handling of the data is governed by Google’s terms for the API plan in use; check them before you agree.</li>
+            <li>That company’s handling of the data is governed by its terms for the API plan in use; check them before you agree.</li>
           </ul>
           {consent.isLoading ? <ListSkeleton rows={1} /> : consent.data && (
             <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-line px-4 text-sm font-medium">
               <input type="checkbox" className="size-5 accent-teal-600" checked={consent.data.granted} disabled={setConsent.isPending} onChange={(e) => setConsent.mutate(e.target.checked)} />
-              I allow my prescription images to be sent to Google Gemini for reading assistance
+              I allow my prescription images to be sent to the AI reader (Claude or Gemini) for reading assistance
             </label>
           )}
         </Card>

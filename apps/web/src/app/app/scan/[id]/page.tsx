@@ -12,7 +12,7 @@ import { flagText, HYBRID_STATUS, skipText, SCAN_STATUS, type EngineMedicine, ty
 import { useMembers } from "@/lib/hooks";
 
 interface Item { medicineName: string; strength: string; dosageForm: string; route: string; dose: string; dosePattern: string; frequencyText: string; timing: string; durationDays: string; instructions: string; refill: string; verified: boolean; src?: EngineMedicine }
-interface Draft { patientName: string; doctorName: string; doctorSpecialty: string; chamber: string; issuedDate: string; diagnosis: string; advice: string; followUp: string; testsText: string; items: Item[] }
+interface Draft { patientName: string; patientAge: string; patientSex: string; doctorName: string; doctorSpecialty: string; chamber: string; issuedDate: string; diagnosis: string; advice: string; followUp: string; testsText: string; items: Item[] }
 
 const v = (f?: FieldRes | null) => f?.value ?? "";
 const TIMING = [{ value: "", label: "Not stated" }, { value: "before_meal", label: "Before meal" }, { value: "after_meal", label: "After meal" }, { value: "with_meal", label: "With meal" }, { value: "any", label: "Any time" }];
@@ -20,7 +20,7 @@ const TIMING = [{ value: "", label: "Not stated" }, { value: "before_meal", labe
 function fromEngine(r: EngineResult): Draft {
   const f = r.fields;
   return {
-    patientName: v(f.patient_name), doctorName: v(f.doctor_name), doctorSpecialty: v(f.doctor_specialty), chamber: v(f.facility), issuedDate: v(f.prescription_date),
+    patientName: v(f.patient_name), patientAge: v(f.patient_age), patientSex: v(f.patient_sex), doctorName: v(f.doctor_name), doctorSpecialty: v(f.doctor_specialty), chamber: v(f.facility), issuedDate: v(f.prescription_date),
     diagnosis: v(f.diagnosis), advice: v(f.advice), followUp: v(f.follow_up), testsText: r.tests.map((t) => t.value).filter(Boolean).join("\n"),
     items: r.medicines.map((m) => ({
       medicineName: v(m.name), strength: v(m.strength), dosageForm: v(m.dose_form), route: v(m.route), dose: v(m.dose), dosePattern: v(m.dose_pattern), frequencyText: v(m.frequency),
@@ -30,7 +30,7 @@ function fromEngine(r: EngineResult): Draft {
 }
 function fromReviewed(d: any, r: EngineResult | null): Draft {
   return {
-    patientName: d.patientName ?? "", doctorName: d.doctorName ?? "", doctorSpecialty: d.doctorSpecialty ?? "", chamber: d.chamber ?? "", issuedDate: d.issuedDate ? String(d.issuedDate).slice(0, 10) : "",
+    patientName: d.patientName ?? "", patientAge: d.patientAge ?? "", patientSex: d.patientSex ?? "", doctorName: d.doctorName ?? "", doctorSpecialty: d.doctorSpecialty ?? "", chamber: d.chamber ?? "", issuedDate: d.issuedDate ? String(d.issuedDate).slice(0, 10) : "",
     diagnosis: d.diagnosis ?? "", advice: d.advice ?? "", followUp: d.followUp ?? "", testsText: (d.tests ?? []).join("\n"),
     items: (d.items ?? []).map((i: any, k: number) => ({ medicineName: i.medicineName ?? "", strength: i.strength ?? "", dosageForm: i.dosageForm ?? "", route: i.route ?? "", dose: i.dose ?? "", dosePattern: i.dosePattern ?? "", frequencyText: i.frequencyText ?? "", timing: i.timing ?? "", durationDays: i.durationDays ? String(i.durationDays) : "", instructions: i.instructions ?? "", refill: i.refill ?? "", verified: !!i.verified, src: r?.medicines[k] })),
   };
@@ -40,7 +40,7 @@ const blankItem = (): Item => ({ medicineName: "", strength: "", dosageForm: "",
 function payload(d: Draft, requireVerified: boolean) {
   const opt = (s: string) => (s.trim() ? s.trim() : undefined);
   return {
-    patientName: opt(d.patientName), doctorName: opt(d.doctorName), doctorSpecialty: opt(d.doctorSpecialty), chamber: opt(d.chamber), issuedDate: opt(d.issuedDate),
+    patientName: opt(d.patientName), patientAge: opt(d.patientAge), patientSex: opt(d.patientSex), doctorName: opt(d.doctorName), doctorSpecialty: opt(d.doctorSpecialty), chamber: opt(d.chamber), issuedDate: opt(d.issuedDate),
     diagnosis: opt(d.diagnosis), advice: opt(d.advice), followUp: opt(d.followUp), tests: d.testsText.split("\n").map((t) => t.trim()).filter(Boolean),
     items: d.items.filter((i) => i.medicineName.trim() || !requireVerified).map((i) => ({
       medicineName: i.medicineName.trim(), strength: opt(i.strength), dosageForm: opt(i.dosageForm), route: opt(i.route), dose: opt(i.dose), dosePattern: opt(i.dosePattern), frequencyText: opt(i.frequencyText),
@@ -86,9 +86,9 @@ function ReaderStatus({ result }: { result: EngineResult }) {
   return (
     <Notice tone={h?.fusion_status === "conflicts" ? "warn" : "info"} title="How this prescription was read">
       <ul className="list-inside list-disc space-y-0.5 text-sm">
-        <li>MediBox reader: <strong>done</strong> ({result.ocr.backends.join(", ")}).</li>
-        <li>AI second reader: <strong>{used ? "used" : "not used"}</strong>{!used && h?.skipped_reason ? `: ${skipText(h.skipped_reason)}` : ""}</li>
-        {used && h && <li>Comparison: {h.summary.agreed ?? 0} fields agree, {h.summary.conflicting ?? 0} conflict{(h.summary.candidates ?? 0) > 0 ? `, ${h.summary.candidates} possible extra reading(s) from the AI reader` : ""}. {h.fusion_status === "agreed" ? "Agreement is not proof, so still check the details." : "Conflicts are highlighted below."}</li>}
+        <li>MediBox reader: <strong>{result.ocr.backends.length ? "done" : "not needed"}</strong>{result.ocr.backends.length ? ` (${result.ocr.backends.join(", ")})` : ""}.</li>
+        <li>AI reader: <strong>{used ? "used" : "not used"}</strong>{!used && h?.skipped_reason ? `: ${skipText(h.skipped_reason)}` : ""}</li>
+        {used && h && result.ocr.backends.length > 0 && <li>Comparison: {h.summary.agreed ?? 0} fields agree, {h.summary.conflicting ?? 0} conflict{(h.summary.candidates ?? 0) > 0 ? `, ${h.summary.candidates} possible extra reading(s) from the AI reader` : ""}. {h.fusion_status === "agreed" ? "Agreement is not proof, so still check the details." : "Conflicts are highlighted below."}</li>}
       </ul>
     </Notice>
   );
@@ -154,8 +154,8 @@ function Review({ scan, memberId, canEdit }: { scan: any; memberId: string; canE
       <div className="space-y-5">
         {result && <ReaderStatus result={result} />}
         {result?.hybrid?.gemini_only_medicines.length ? (
-          <Notice tone="warn" title="The AI reader also saw something the first reading missed">
-            <p className="mb-1 text-sm">These are <strong>unconfirmed possibilities</strong> and were NOT added. If you see them on the paper, use “Add a medicine I can see on the paper”.</p>
+          <Notice tone="warn" title="The AI reader saw writing it could not read">
+            <p className="mb-1 text-sm">These were <strong>not added</strong>. If you can read them on the paper, use “Add a medicine I can see on the paper”.</p>
             <ul className="list-inside list-disc text-sm">{result.hybrid.gemini_only_medicines.map((c, i) => <li key={i}>{c.name ?? "(unreadable name)"}{c.strength ? ` ${c.strength}` : ""}{c.alternatives.length ? `, could also be: ${c.alternatives.join(", ")}` : ""} <span className="text-muted">({c.legibility})</span></li>)}</ul>
           </Notice>
         ) : null}
@@ -180,6 +180,8 @@ function Review({ scan, memberId, canEdit }: { scan: any; memberId: string; canE
             <Labeled label="Hospital / chamber" f={result?.fields.facility}><Input label="Hospital / chamber" value={d.chamber} onChange={(e) => set({ chamber: e.target.value })} disabled={!canEdit} /></Labeled>
             <Labeled label="Date" f={result?.fields.prescription_date} h={hyb("header", "prescription_date")}><Input label="Prescription date" type="date" value={d.issuedDate} onChange={(e) => set({ issuedDate: e.target.value })} disabled={!canEdit} error={fieldErr.issuedDate?.[0]} /></Labeled>
             <Labeled label="Patient" f={result?.fields.patient_name} h={hyb("header", "patient_name")}><Input label="Patient name on the prescription" value={d.patientName} onChange={(e) => set({ patientName: e.target.value })} disabled={!canEdit} /></Labeled>
+            <Labeled label="Age" f={result?.fields.patient_age}><Input label="Patient age" value={d.patientAge} onChange={(e) => set({ patientAge: e.target.value })} disabled={!canEdit} /></Labeled>
+            <Labeled label="Sex" f={result?.fields.patient_sex}><Input label="Patient sex" value={d.patientSex} onChange={(e) => set({ patientSex: e.target.value })} disabled={!canEdit} /></Labeled>
             <Labeled label="Diagnosis" f={result?.fields.diagnosis} h={hyb("header", "diagnosis")}><Input label="Diagnosis" value={d.diagnosis} onChange={(e) => set({ diagnosis: e.target.value })} disabled={!canEdit} /></Labeled>
             <div className="sm:col-span-2"><Labeled label="Advice" f={result?.fields.advice}><Textarea label="Advice" value={d.advice} onChange={(e) => set({ advice: e.target.value })} disabled={!canEdit} /></Labeled></div>
             <div className="sm:col-span-2"><Labeled label="Follow-up" f={result?.fields.follow_up}><Input label="Follow-up" value={d.followUp} onChange={(e) => set({ followUp: e.target.value })} disabled={!canEdit} /></Labeled></div>
@@ -194,7 +196,7 @@ function Review({ scan, memberId, canEdit }: { scan: any; memberId: string; canE
             <Card key={i} className={cn("p-5", s?.needs_review && !it.verified && "border-warn/40", active === i && "ring-2 ring-yellow-400")}>
               <span id={`med-${i}`} className="sr-only" />
               <div className="mb-3 flex items-start justify-between gap-2">
-                <div onMouseEnter={() => setActive(i)} onFocus={() => setActive(i)}>{s?.source === "handwriting_model" ? <p className="text-xs text-warn">Handwritten. The name is a <strong>model suggestion</strong> ({Math.round((s.name.confidence ?? 0) * 100)}% estimate, fixed medicine list only). Strength and dose were not read: fill them in from the paper.</p> : s && <p className="text-xs text-muted">Read from: “{s.raw_text}”</p>}{s?.generic_suggestion && <p className="mt-0.5 text-xs text-info">Possible generic: {s.generic_suggestion.generic} <span className="text-muted">(a suggestion only, not verified)</span></p>}</div>
+                <div onMouseEnter={() => setActive(i)} onFocus={() => setActive(i)}>{s?.source === "handwriting_model" ? <p className="text-xs text-warn">Handwritten. The name is a <strong>model suggestion</strong> ({Math.round((s.name.confidence ?? 0) * 100)}% estimate, fixed medicine list only). Strength and dose were not read: fill them in from the paper.</p> : s?.source === "ai" ? <p className="text-xs text-warn">Read by the <strong>AI reader</strong>. Check every detail against the paper.{s.alternatives?.length ? ` The name could also be: ${s.alternatives.join(", ")}.` : ""}</p> : s && <p className="text-xs text-muted">Read from: “{s.raw_text}”</p>}{s?.generic_suggestion && <p className="mt-0.5 text-xs text-info">Possible generic: {s.generic_suggestion.generic} <span className="text-muted">(a suggestion only, not verified)</span></p>}</div>
                 {canEdit && <button aria-label="Remove medicine" onClick={() => set({ items: d.items.filter((_, k) => k !== i) })} className="grid size-9 place-items-center rounded-lg text-danger hover:bg-danger-bg"><Trash2 className="size-4" /></button>}
               </div>
               <div className="grid gap-4 sm:grid-cols-2">

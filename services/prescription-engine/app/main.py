@@ -11,7 +11,7 @@ from fastapi.concurrency import run_in_threadpool
 from . import ENGINE_VERSION
 from .config import Settings
 from .ocr import build_backends
-from .gemini import GeminiClient
+from .reader import make_reader, provider_for
 from .pipeline import MODES, NoTextFound, analyze
 from .preprocess import UnreadableInput, sniff
 from .schema import AnalysisResult
@@ -34,9 +34,12 @@ def require_token(authorization: str | None = Header(default=None)) -> None:
 
 @app.get("/health")
 def health() -> dict:
-    gem = GeminiClient(settings)
+    reader = make_reader(settings)
+    provider = provider_for(settings)
+    model = settings.claude_model if provider == "claude" else settings.gemini_model
     return {"ok": bool(backends), "version": ENGINE_VERSION, "ocr_backends": [b.name for b in backends],
-            "gemini": {"enabled": settings.gemini_enabled, "configured": gem.available(), "model": settings.gemini_model if gem.available() else None}}
+            "gemini": {"enabled": settings.gemini_enabled, "configured": reader.available(), "model": model if reader.available() else None},
+            "ai_provider": provider if reader.available() else None}
 
 
 @app.post("/v1/analyze", response_model=AnalysisResult, dependencies=[Depends(require_token)])

@@ -98,7 +98,7 @@ export function authRoutes(auth: AuthService, opts: { limitless?: boolean } = {}
     if (!u) throw notFound();
     res.json({ user: publicUser(u) });
   }));
-  /** Consent to send prescription images to the third-party AI service (Gemini). Off until the user explicitly grants it; revocable. */
+  /** Consent to send prescription images to the third-party AI service (Claude or Gemini). Off until the user explicitly grants it; revocable. */
   r.get("/consents/ai-processing", guard, handler(async (req, res) => {
     const u = await User.findById((req as AuthedRequest).userId).select("consents").lean();
     res.json({ granted: hasActiveAiConsent(u?.consents as any), version: AI_CONSENT_VERSION });

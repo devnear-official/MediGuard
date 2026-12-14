@@ -7,12 +7,13 @@ from statistics import mean
 from . import ENGINE_VERSION, SCHEMA_VERSION
 from .config import Settings
 from .fusion import fuse, smart_triggers
-from .gemini import GeminiClient, GeminiError
+from .prefill import apply_reading, from_reading
 from .handwriting import NameRecognizer
 from .name_detector import NameDetector
 from .ocr import Backend, Line, build_backends
 from .parser import parse
 from .preprocess import UnreadableInput, decode, preprocess
+from .reader import ReaderError, make_reader
 from .schema import AnalysisResult, FieldResult, HandwritingInfo, HandwritingRegion, HybridInfo, Medicine, OcrInfo, missing
 
 log = logging.getLogger("engine.pipeline")
@@ -92,8 +93,8 @@ def _add_handwritten_medicines(info: HandwritingInfo, meds: list[Medicine]) -> N
 MODES = ("native", "smart", "full")
 
 
-def _hybrid(mode: str, consent: bool, settings: Settings, client: GeminiClient, pages, fields, meds, mean_conf: float, warnings: list[str], raw_text: str) -> HybridInfo:
-    """Native-only unless mode + consent + configuration all allow Gemini. Any Gemini failure degrades to native-only (never fails the scan)."""
+def _hybrid(mode: str, consent: bool, settings: Settings, client, pages, fields, meds, tests, mean_conf: float, warnings: list[str], raw_text: str) -> HybridInfo:
+    """Native-only unless mode + consent + configuration all allow the AI reader. Any failure degrades to native-only (never fails the scan)."""
     info = HybridInfo(mode=mode, gemini_requested=mode != "native")
     why: str | None = None
     if mode == "native":
@@ -115,24 +116,54 @@ def _hybrid(mode: str, consent: bool, settings: Settings, client: GeminiClient, 
             out = client.read(pages, {"uncertain_fields": uncertain[:30], "native_text": raw_text})
             gem = out.data
             info.gemini_used, info.model, info.request_id, info.latency_ms = True, out.model, out.request_id, out.latency_ms
+            info.provider = "claude" if out.model.startswith("claude") else "gemini"
             info.prompt_tokens, info.output_tokens = out.prompt_tokens, out.output_tokens
-        except GeminiError as e:
+        except ReaderError as e:
             why = f"error:{e.kind}"
             warnings.append("gemini_unavailable")
     info.skipped_reason = why
     verdict = fuse(fields, meds, gem)
+    if gem is not None:
+        verdict = apply_reading(verdict, gem, fields, meds, tests)
     info.fusion_status, info.summary, info.fields, info.gemini_only_medicines = verdict["fusion_status"], verdict["summary"], verdict["fields"], verdict["gemini_only_medicines"]
     return info
 
 
+def _ai_first(client, pages) -> AnalysisResult | None:
+    """The AI reader alone. None when it fails or finds nothing, so the caller can fall back to the local OCR."""
+    out = client.read(pages, {})
+    fields, meds, tests = from_reading(out.data)
+    if not meds and not tests:
+        return None
+    hybrid = HybridInfo(mode="full", gemini_requested=True, gemini_used=True, model=out.model, provider="claude" if out.model.startswith("claude") else "gemini",
+                        request_id=out.request_id, latency_ms=out.latency_ms, prompt_tokens=out.prompt_tokens, output_tokens=out.output_tokens, fusion_status="needs_review")
+    return AnalysisResult(schema_version=SCHEMA_VERSION, engine_version=ENGINE_VERSION, requires_review=True, ocr=OcrInfo(backends=[], mean_confidence=None),
+                          fields=fields, medicines=meds, tests=tests, warnings=[] if meds else ["no_medicines_detected"], page_count=len(pages), raw_text="", hybrid=hybrid)
+
+
 def analyze(data: bytes, settings: Settings, backends: list[Backend] | None = None, mode: str = "native", gemini_consent: bool = False,
-            gemini_client: GeminiClient | None = None) -> AnalysisResult:
+            gemini_client=None) -> AnalysisResult:
     if mode not in MODES:
         mode = "native"
     backends = backends if backends is not None else build_backends(settings)
     if not backends:
         raise RuntimeError("No OCR backend available (install rapidocr-onnxruntime or tesseract)")
     pages = decode(data, settings.max_pages)
+
+    client = gemini_client or make_reader(settings)
+    ai_possible = mode != "native" and gemini_consent and settings.gemini_enabled and client.available()
+    ai_error: str | None = None
+    if ai_possible and mode == "full" and settings.ai_primary:
+        try:
+            result = _ai_first(client, pages)
+            if result is not None:
+                return result
+            ai_error = "no_medicines"
+        except ReaderError as e:
+            ai_error = e.kind
+        mode_used = "native"  # the AI had its turn; do not call it again below
+    else:
+        mode_used = mode
 
     primary: list[Line] = []
     secondary: list[Line] = []
@@ -159,8 +190,12 @@ def analyze(data: bytes, settings: Settings, backends: list[Backend] | None = No
     fields, meds, tests, pw = parse(primary, secondary) if primary else (parse([], [])[0], [], [], [])
     hw = _handwriting(pages, meds, settings)
     _add_handwritten_medicines(hw, meds)
-    if not primary and not hw.regions:
-        raise NoTextFound("No readable text found. Retake the photo in good light, flat and in focus.")
+    ai_possible = ai_possible and ai_error is None
+    # handwriting-only pages often give the text OCR nothing at all; the AI reader may still read them
+    ai_possible = mode != "native" and gemini_consent and settings.gemini_enabled and client.available()
+    no_text = NoTextFound("No readable text found. Retake the photo in good light, flat and in focus.")
+    if not primary and not hw.regions and not ai_possible:
+        raise no_text
     if not primary:
         warnings.append("handwriting_only")
     mc = round(mean(l.conf for l in primary), 3) if primary else 0.0
@@ -169,7 +204,12 @@ def analyze(data: bytes, settings: Settings, backends: list[Backend] | None = No
     if "blurry_image" in warnings or "low_resolution" in warnings:
         warnings.append("image_quality_may_reduce_accuracy")
     raw_text = "\n".join(l.text for l in primary)
-    hybrid = _hybrid(mode, gemini_consent, settings, gemini_client or GeminiClient(settings), pages, fields, meds, mc, warnings, raw_text)
+    hybrid = _hybrid(mode_used, gemini_consent, settings, client, pages, fields, meds, tests, mc, warnings, raw_text)
+    if not primary and not hw.regions and not meds:
+        raise no_text
+    if ai_error:
+        hybrid.mode, hybrid.gemini_requested, hybrid.skipped_reason = mode, True, f"error:{ai_error}"
+        warnings.append("gemini_unavailable")
     return AnalysisResult(
         schema_version=SCHEMA_VERSION, engine_version=ENGINE_VERSION, requires_review=True,
         ocr=OcrInfo(backends=used, mean_confidence=mc, quality=quality), fields=fields, medicines=meds, tests=tests,

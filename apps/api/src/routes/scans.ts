@@ -25,7 +25,7 @@ const item = z.object({
   instructions: t(500).optional(), refill: t(100).optional(),
 });
 const common = {
-  patientName: t(120).optional(), doctorName: t(120).optional(), doctorSpecialty: t(120).optional(), chamber: t(200).optional(),
+  patientName: t(120).optional(), patientAge: t(20).optional(), patientSex: t(20).optional(), doctorName: t(120).optional(), doctorSpecialty: t(120).optional(), chamber: t(200).optional(),
   issuedDate: z.coerce.date().optional(), diagnosis: t(1000).optional(), advice: t(2000).optional(), followUp: t(500).optional(),
   tests: z.array(t(200).min(1)).max(40).default([]),
 };
@@ -119,7 +119,7 @@ export function scanRoutes({ config, storage, worker }: { config: Config; storag
       });
       const rx = await Prescription.create({
         memberId: mid(req), createdBy: uid(req), medicalRecordId: record._id, doctorName: b.doctorName, doctorSpecialty: b.doctorSpecialty, chamber: b.chamber,
-        patientName: b.patientName, issuedDate: b.issuedDate, diagnosis: b.diagnosis, advice: b.advice, followUp: b.followUp, tests: b.tests,
+        patientName: b.patientName, patientAge: b.patientAge, patientSex: b.patientSex, issuedDate: b.issuedDate, diagnosis: b.diagnosis, advice: b.advice, followUp: b.followUp, tests: b.tests,
         items: b.items.map(({ verified: _x, ...i }) => ({ ...i, userVerified: true })),
         extractionStatus: "confirmed", confirmedAt: new Date(), confirmedBy: uid(req), extractionRaw: j.result, extractionConfidence: (j.result as any)?.ocr?.mean_confidence ?? undefined,
       });

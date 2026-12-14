@@ -8,7 +8,7 @@ export const SCAN_STATUS: Record<string, { label: string; tone: Tone }> = {
 export interface FieldRes { value: string | null; confidence: number; flags: string[]; source_text?: string | null }
 export interface EngineMedicine {
   raw_text: string; name: FieldRes; generic_suggestion?: { generic: string; score: number } | null; strength: FieldRes; dose_form: FieldRes; route: FieldRes; dose: FieldRes;
-  dose_pattern: FieldRes; frequency: FieldRes; timing: FieldRes; duration: FieldRes; refill: FieldRes; instructions: FieldRes; flags: string[]; needs_review: boolean; source?: "ocr" | "handwriting_model"; region?: number[] | null; region_page?: number;
+  dose_pattern: FieldRes; frequency: FieldRes; timing: FieldRes; duration: FieldRes; refill: FieldRes; instructions: FieldRes; flags: string[]; needs_review: boolean; source?: "ocr" | "handwriting_model" | "ai"; region?: number[] | null; region_page?: number; alternatives?: string[];
 }
 export interface HybridField {
   field: string; scope: string; native_result: string | null; gemini_result: string | null; final_result: string | null; native_confidence: number | null;
@@ -48,6 +48,7 @@ export const FLAG_TEXT: Record<string, string> = {
   hybrid_conflict: "the two readers disagree", critical_unit_mismatch: "units differ (e.g. mg vs mcg): check carefully", critical_strength_mismatch: "the number differs (check the decimal point)",
   critical_duration_mismatch: "durations differ", lookalike_name: "similar-looking medicine names", gemini_only_candidate: "only the AI reader saw this", not_seen_by_gemini: "the AI reader did not find this medicine",
   handwriting_model: "name suggested by the handwriting model (it only knows a fixed list of medicines)", closed_vocabulary: "only names the model was trained on can appear here", needs_check_against_original: "check against the original",
+  ai_reading: "read by the AI reader: check against the paper",
   loosely_attached: "loosely matched text", name_unreadable: "name unreadable", varies_by_time: "amount differs by time", fraction: "fraction converted",
 };
 export const flagText = (flags: string[]) => flags.filter((f) => f !== "cross_checked" && FLAG_TEXT[f]).map((f) => FLAG_TEXT[f]).join("; ");

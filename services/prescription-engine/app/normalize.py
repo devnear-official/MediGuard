@@ -121,7 +121,7 @@ def identify(name: str) -> tuple[GenericSuggestion | None, list[str]]:
     if q in brands or first in brands:
         key = q if q in brands else first
         return GenericSuggestion(generic=brands[key], score=100.0, source="lexicon:brand"), []
-    best = process.extractOne(q, generics, scorer=fuzz.WRatio)
+    best = process.extractOne(q, generics, scorer=fuzz.ratio)
     if best and best[1] >= 92:
         return GenericSuggestion(generic=best[0], score=float(best[1]), source="lexicon:generic"), []
     if best and best[1] >= 78:

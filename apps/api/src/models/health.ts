@@ -69,6 +69,8 @@ export const Prescription = make(
     doctorSpecialty: { type: String, maxlength: 120 },
     chamber: { type: String, maxlength: 200 },
     patientName: { type: String, maxlength: 120 },
+    patientAge: { type: String, maxlength: 20 },
+    patientSex: { type: String, maxlength: 20 },
     issuedDate: Date,
     diagnosis: { type: String, maxlength: 1000 },
     advice: String,

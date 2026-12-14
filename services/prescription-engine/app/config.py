@@ -19,10 +19,19 @@ class Settings:
         default_factory=lambda: tuple(x.strip() for x in os.getenv("OCR_BACKENDS", "rapidocr,tesseract").split(",") if x.strip())
     )
     gemini_api_key: str | None = field(default_factory=lambda: os.getenv("GEMINI_API_KEY") or None)
-    gemini_model: str = field(default_factory=lambda: os.getenv("GEMINI_MODEL", "gemini-2.0-flash"))
+    gemini_model: str = field(default_factory=lambda: os.getenv("GEMINI_MODEL", "gemini-flash-latest"))
     gemini_enabled: bool = field(default_factory=lambda: os.getenv("GEMINI_ENABLED", "1") != "0")  # master switch; the key alone is not enough to send anything
     gemini_timeout_s: float = field(default_factory=lambda: float(os.getenv("GEMINI_TIMEOUT_S", "45")))
     gemini_max_retries: int = field(default_factory=lambda: _int("GEMINI_MAX_RETRIES", 1))
+    # Claude reader. GEMINI_ENABLED above is the kill switch for BOTH AI readers (nothing leaves the server when it is 0).
+    anthropic_api_key: str | None = field(default_factory=lambda: os.getenv("ANTHROPIC_API_KEY") or None)
+    claude_model: str = field(default_factory=lambda: os.getenv("CLAUDE_MODEL", "claude-opus-5-5"))
+    claude_timeout_s: float = field(default_factory=lambda: float(os.getenv("CLAUDE_TIMEOUT_S", "55")))
+    claude_max_retries: int = field(default_factory=lambda: _int("CLAUDE_MAX_RETRIES", 1))
+    second_reader: str = field(default_factory=lambda: os.getenv("SECOND_READER", "auto").lower())  # auto | claude | gemini
+    # AI-first: in "full" mode the AI reader reads the image on its own; the local OCR runs only if the AI cannot.
+    ai_primary: bool = field(default_factory=lambda: os.getenv("AI_PRIMARY", "1") != "0")
+    gemini_fallback_model: str = field(default_factory=lambda: os.getenv("GEMINI_FALLBACK_MODEL", "gemini-flash-lite-latest"))  # tried when the main model is busy
     debug_dir: str | None = field(default_factory=lambda: os.getenv("OCR_DEBUG_DIR") or None)  # if set, preprocessing stages are written here (contains patient data!)
     handwriting_enabled: bool = field(default_factory=lambda: os.getenv("HANDWRITING_MODELS", "1") != "0")  # local models; used only if the model files exist
     max_pages: int = field(default_factory=lambda: _int("MAX_PAGES", 5))

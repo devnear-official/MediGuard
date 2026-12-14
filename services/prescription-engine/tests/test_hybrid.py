@@ -1,5 +1,6 @@
 """Hybrid (native + Gemini) behaviour. Gemini is always faked: no network, no key."""
 import json
+from types import SimpleNamespace
 
 import httpx
 import numpy as np
@@ -7,17 +8,21 @@ import pytest
 
 from app.config import Settings
 from app.fusion import fuse, fuse_field
+from app.claude import RESPONSE_SCHEMA, ClaudeClient
 from app.gemini import GeminiClient, GeminiError, GeminiOutput
+from app.normalize import identify
 from app.ocr import Line
 from app.parser import parse
-from app.pipeline import analyze
+from app.pipeline import NoTextFound, analyze
+from app.prefill import apply_reading
+from app.reader import ReaderError, clean, provider_for
 from app.schema import FieldResult
 from tests.test_api_and_ocr import FakeBackend, png_bytes
 from tests.test_parser import TEXT
 
 
 def settings(**kw):
-    return Settings(**{"gemini_api_key": "k" * 20, **kw})
+    return Settings(**{"gemini_api_key": "k" * 20, "ai_primary": False, **kw})
 
 
 class FakeGemini(GeminiClient):
@@ -127,12 +132,45 @@ def test_lookalike_names_conflict_and_are_not_merged():
     assert rec.status == "conflicting" and "lookalike_name" in rec.flags and rec.final_result is None
 
 
-def test_gemini_only_medicines_are_candidates_never_added():
+def test_ai_only_medicines_are_added_but_always_need_review():
     r = run(FakeGemini({**AGREE, "medicines": AGREE["medicines"] + [med("Zyrex", "10mg", None, None, None, "uncertain", ["Zyrtec"])]}))
-    assert len(r.medicines) == 3
-    c = r.hybrid.gemini_only_medicines[0]
-    assert c["status"] == "candidate" and c["review_required"] and c["alternatives"] == ["Zyrtec"]
-    assert r.hybrid.fusion_status == "conflicts"
+    assert len(r.medicines) == 4 and r.requires_review
+    m = r.medicines[-1]
+    assert m.source == "ai" and m.needs_review and m.name.value == "Zyrex" and m.strength.value == "10mg"
+    assert "ai_reading" in m.name.flags and m.name.confidence < 0.8 and m.dose_pattern.value is None  # nothing invented
+    assert r.hybrid.gemini_only_medicines == []
+
+
+def test_illegible_ai_medicine_is_never_added():
+    r = run(FakeGemini({**AGREE, "medicines": AGREE["medicines"] + [med(None, None, "1+0+1", None, None, "illegible")]}))
+    assert len(r.medicines) == 3 and r.hybrid.gemini_only_medicines[0]["legibility"] == "illegible"
+
+
+def test_ai_fills_empty_fields_but_never_overwrites_native_values():
+    reading = {**AGREE, "patient_name": "Someone Else", "facility": "City Clinic", "tests": ["CBC-AI"], "medicines": [dict(med("Napa", "650mg"), timing="before_meal")]}
+    fields, meds, tests, _ = parse([Line(t, 0.96) for t in TEXT])
+    before = (fields["patient_name"].value, meds[0].strength.value, meds[0].timing.value)
+    fields["facility"] = FieldResult(value=None, confidence=0, flags=["missing"])
+    apply_reading(fuse(fields, meds, reading), reading, fields, meds, tests)
+    assert fields["facility"].value == "City Clinic" and fields["facility"].flags == ["ai_reading"]
+    assert (fields["patient_name"].value, meds[0].strength.value, meds[0].timing.value) == before == ("Karim Uddin", "500mg", "after_meal")
+    assert any(t.value == "CBC-AI" for t in tests)
+
+
+def test_ai_reads_a_page_the_text_ocr_cannot():
+    r = run(FakeGemini({"medicines": [med("Napa")]}), texts=[])
+    assert [m.name.value for m in r.medicines] == ["Napa"] and r.medicines[0].source == "ai"
+    with pytest.raises(NoTextFound):
+        run(FakeGemini({"medicines": []}), texts=[])
+    g = FakeGemini({"medicines": [med("Napa")]})
+    with pytest.raises(NoTextFound):
+        run(g, consent=False, texts=[])
+    assert g.calls == 0
+
+
+def test_short_brand_is_not_partially_matched_to_a_generic():
+    suggestion, flags = identify("Tofen")
+    assert suggestion is None and flags == ["unrecognized_medicine"]
 
 
 def test_native_missing_gemini_value_is_candidate():
@@ -226,3 +264,96 @@ def test_endpoint_validates_mode_and_requires_consent_for_gemini():
         assert c.get("/health").json()["gemini"].keys() == {"enabled", "configured", "model"}
     finally:
         m.backends = old
+
+
+# ---- Claude client: request shape, refusal handling, provider choice (the SDK is faked: no network, no key)
+def _claude(response=None, error=None):
+    seen = {}
+
+    def create(**kw):
+        seen.update(kw)
+        if error:
+            raise error
+        return response
+
+    sdk = SimpleNamespace(beta=SimpleNamespace(messages=SimpleNamespace(create=create)))
+    return ClaudeClient(Settings(anthropic_api_key="k" * 20), sdk=sdk), seen
+
+
+def _reply(payload, stop="end_turn"):
+    return SimpleNamespace(stop_reason=stop, model="claude-opus-5-5", usage=SimpleNamespace(input_tokens=11, output_tokens=7),
+                           content=[SimpleNamespace(type="thinking"), SimpleNamespace(type="text", text=json.dumps(payload))])
+
+
+def test_claude_client_sends_image_and_schema_and_cleans_answer():
+    client, seen = _claude(_reply({"doctor_name": "", "tests": ["CBC"], "medicines": [{"name": " Napa ", "timing": "sometimes", "strength": "", "legibility": "clear"}]}))
+    out = client.read(IMG, {"native_text": "Tab Napa"})
+    assert seen["messages"][0]["content"][0]["source"]["media_type"] == "image/jpeg"
+    assert seen["output_config"]["format"]["schema"] is RESPONSE_SCHEMA and seen["model"] == "claude-opus-5-5"
+    m = out.data["medicines"][0]
+    assert out.data["doctor_name"] is None and m["name"] == "Napa" and m["strength"] is None and m["timing"] is None
+    assert out.data["tests"] == ["CBC"] and (out.prompt_tokens, out.output_tokens) == (11, 7)
+
+
+@pytest.mark.parametrize("response,kind", [(_reply({}, "refusal"), "refusal"), (_reply({}, "max_tokens"), "max_tokens")])
+def test_claude_client_reports_unusable_answers(response, kind):
+    with pytest.raises(ReaderError) as e:
+        _claude(response)[0].read(IMG, {})
+    assert e.value.kind == kind
+
+
+def test_reader_answers_are_normalised_for_the_review_form():
+    d = clean({"prescription_date": "12/10/22", "medicines": [{"name": "Pan D", "dose_pattern": "1-0-0", "duration_days": "5 days", "legibility": "clear"},
+                                                              {"name": "X", "dose_pattern": "daily", "duration_days": "a week", "legibility": "clear"}]})
+    a, b = d["medicines"]
+    assert d["prescription_date"] is None and (a["dose_pattern"], a["duration_days"]) == ("1+0+0", "5")
+    assert b["dose_pattern"] is None and b["duration_days"] is None
+
+
+def test_ai_first_reads_alone_and_skips_local_ocr():
+    class Never(FakeBackend):
+        def read(self, image):
+            raise AssertionError("local OCR must not run")
+
+    reading = {"doctor_name": "Dr. X", "tests": ["CBC"], "medicines": [med("Napa", alts=["Nopa"]), med(None, None, "1+0+1", None, None, "illegible")]}
+    r = analyze(sharp_png(), settings(ai_primary=True), [Never(TEXT)], "full", True, FakeGemini(reading))
+    assert r.ocr.backends == [] and r.hybrid.gemini_used and r.requires_review and r.fields["doctor_name"].value == "Dr. X"
+    a, b = r.medicines
+    assert (a.name.value, a.alternatives, a.needs_review) == ("Napa", ["Nopa"], True)
+    assert b.name.value is None and b.dose_pattern.value == "1+0+1"  # unreadable medicine keeps a row
+
+
+def test_ai_first_falls_back_to_local_ocr_and_never_runs_without_consent():
+    g = FakeGemini(error=ReaderError("upstream_error", True))
+    r = run(g, ai_primary=True)
+    assert g.calls == 1 and len(r.medicines) == 3 and r.hybrid.skipped_reason == "error:upstream_error" and "gemini_unavailable" in r.warnings
+    g2 = FakeGemini({"medicines": [med("Napa")]})
+    assert run(g2, consent=False, ai_primary=True).hybrid.skipped_reason == "no_consent" and g2.calls == 0
+
+
+def test_busy_gemini_model_falls_back_to_the_second_model(monkeypatch):
+    import app.gemini as G
+
+    monkeypatch.setattr(G.time, "sleep", lambda s: None)
+    seen = []
+
+    def h(req):
+        seen.append(str(req.url))
+        return httpx.Response(503) if "main-model" in str(req.url) else _ok({"medicines": []})
+
+    out = _client(h, gemini_model="main-model", gemini_fallback_model="spare-model", gemini_max_retries=0).read(IMG, {})
+    assert out.model == "spare-model" and len(seen) == 2
+
+
+def test_provider_choice():
+    assert provider_for(Settings(anthropic_api_key="a", second_reader="auto")) == "claude"
+    assert provider_for(Settings(anthropic_api_key=None, second_reader="auto")) == "gemini"
+    assert provider_for(Settings(anthropic_api_key="a", second_reader="gemini")) == "gemini"
+
+
+def test_dose_text_is_never_silently_dropped():
+    from app.reader import clean
+
+    a, b = clean({"medicines": [{"name": "Napa", "dose_pattern": "1+1+1 (A/M)"}, {"name": "Napa", "dose_pattern": "two puffs at night"}]})["medicines"]
+    assert a["dose_pattern"] == "1+1+1"
+    assert b["dose_pattern"] is None and b["instructions"] == "Dose as written: two puffs at night"
