@@ -20,6 +20,11 @@ const schema = z.object({
   // Python prescription engine (services/prescription-engine)
   PRESCRIPTION_SERVICE_URL: z.string().url().optional(),
   PRESCRIPTION_SERVICE_TOKEN: z.string().min(24, "PRESCRIPTION_SERVICE_TOKEN must be at least 24 characters").optional(),
+  // Direct Gemini API prescription reader (used instead of Python when enabled)
+  GEMINI_API_KEY: z.string().min(10).optional(),
+  GEMINI_MODEL: z.string().default("gemini-3.5-flash-lite"),
+  GEMINI_FALLBACK_MODEL: z.string().default("gemini-flash-lite-latest"),
+  GEMINI_DIRECT: z.enum(["auto", "always", "off"]).default("auto"),
   PRESCRIPTION_WORKER: z.enum(["on", "off"]).default("on"),
 });
 

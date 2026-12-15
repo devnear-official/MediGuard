@@ -15,7 +15,7 @@ import { adminRoutes } from "./routes/admin";
 import { directoryRoutes } from "./routes/directory";
 import { scanRoutes } from "./routes/scans";
 import { createScanWorker, type ScanWorker } from "./services/scan-worker";
-import { httpEngine, unconfiguredEngine, engineConfigured, type Engine } from "./services/engine";
+import { selectEngine, type Engine } from "./services/engine";
 
 export interface AppDeps {
   config: Config;
@@ -26,7 +26,7 @@ export interface AppDeps {
   log: { error: (o: object, m: string) => void; info: (o: object | string, m?: string) => void };
 }
 
-export function createApp({ config, mailer, log, storage = createStorage(config), engine = engineConfigured(config) ? httpEngine(config) : unconfiguredEngine(), worker = createScanWorker({ storage, engine, log }) }: AppDeps) {
+export function createApp({ config, mailer, log, storage = createStorage(config), engine = selectEngine(config), worker = createScanWorker({ storage, engine, log }) }: AppDeps) {
   const app = express();
   app.disable("x-powered-by");
   app.set("trust proxy", 1);

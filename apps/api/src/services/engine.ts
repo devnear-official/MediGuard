@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { Config } from "../config";
 import { HttpError } from "../lib/errors";
+import { geminiEngine } from "./gemini";
 
 const field = z.object({ value: z.string().nullable(), confidence: z.number().min(0).max(1), flags: z.array(z.string()).default([]), source_text: z.string().nullable().optional() }).passthrough();
 const medicine = z.object({
@@ -30,7 +31,17 @@ export class EngineError extends Error {
 export interface AnalyzeOptions { mode: "native" | "smart" | "full"; geminiConsent: boolean }
 export interface Engine { analyze(bytes: Buffer, mime: string, opts?: AnalyzeOptions): Promise<EngineResultT> }
 
-export const engineConfigured = (c: Config) => !!(c.PRESCRIPTION_SERVICE_URL && c.PRESCRIPTION_SERVICE_TOKEN);
+export const httpEngineConfigured = (c: Config) => !!(c.PRESCRIPTION_SERVICE_URL && c.PRESCRIPTION_SERVICE_TOKEN);
+export const directGeminiConfigured = (c: Config) => c.GEMINI_DIRECT !== "off" && !!c.GEMINI_API_KEY;
+export const engineConfigured = (c: Config) =>
+  c.GEMINI_DIRECT === "always" ? !!c.GEMINI_API_KEY : directGeminiConfigured(c) || httpEngineConfigured(c);
+
+export function selectEngine(c: Config): Engine {
+  if (c.GEMINI_DIRECT === "always") return c.GEMINI_API_KEY ? geminiEngine(c) : unconfiguredEngine();
+  if (c.GEMINI_DIRECT === "auto" && c.GEMINI_API_KEY && !httpEngineConfigured(c)) return geminiEngine(c);
+  if (httpEngineConfigured(c)) return httpEngine(c);
+  return unconfiguredEngine();
+}
 
 export function httpEngine(c: Config): Engine {
   return {
