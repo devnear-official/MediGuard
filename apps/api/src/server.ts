@@ -5,7 +5,7 @@ import { loadConfig } from "./config";
 import { createApp } from "./app";
 import type { Mailer } from "./services/auth";
 import { ensureSuperAdmin } from "./services/seed";
-import { directGeminiConfigured, engineConfigured } from "./services/engine";
+import { engineConfigured } from "./services/engine";
 import { storageConfigured } from "./services/storage";
 
 const config = loadConfig();
@@ -21,7 +21,13 @@ const mailer: Mailer = {
   },
 };
 
-await mongoose.connect(config.MONGODB_URI, { autoIndex: config.NODE_ENV !== "production" });
+try {
+  await mongoose.connect(config.MONGODB_URI, { autoIndex: config.NODE_ENV !== "production", serverSelectionTimeoutMS: 10_000 });
+  log.info({ db: mongoose.connection.name, host: mongoose.connection.host }, "MongoDB connected");
+} catch (e) {
+  log.error({ err: e instanceof Error ? e.message : e }, "MongoDB connection failed: check MONGODB_URI in apps/api/.env (Atlas: allow your IP under Network Access)");
+  process.exit(1);
+}
 await Promise.all(Object.values(mongoose.models).map((m) => m.init().catch((e) => log.error({ e }, "index init failed"))));
 
 // One-time, idempotent: never recreates or overwrites the account on later starts.
@@ -30,7 +36,7 @@ log.info(`super admin seed: ${seeded}`);
 
 if (!storageConfigured(config)) log.warn("Cloudinary is not configured: file uploads are disabled (503) until CLOUDINARY_* are set");
 if (!engineConfigured(config)) log.warn("Prescription engine is not configured: prescription scanning is disabled (503)");
-else if (config.GEMINI_DIRECT === "always" || (directGeminiConfigured(config) && !config.PRESCRIPTION_SERVICE_URL)) log.info({ model: config.GEMINI_MODEL }, "Prescription scanning enabled via direct Gemini API");
+else log.info({ model: config.GEMINI_MODEL }, "Prescription scanning enabled via direct Gemini API");
 
 const app = createApp({ config, mailer, log });
 if (config.PRESCRIPTION_WORKER === "on" && engineConfigured(config)) {

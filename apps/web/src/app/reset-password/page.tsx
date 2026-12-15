@@ -34,7 +34,7 @@ function ResetForm() {
   return (
     <form onSubmit={submit} className="space-y-4" noValidate>
       {error && <Notice tone="danger">{error}</Notice>}
-      <Input label="New password" name="password" type="password" autoComplete="new-password" required minLength={10} hint="At least 10 characters, with letters and numbers." error={fieldErr} />
+      <Input label="New password" name="password" type="password" autoComplete="new-password" required error={fieldErr} />
       <Input label="Confirm new password" name="confirm" type="password" autoComplete="new-password" required />
       <Button type="submit" loading={busy} className="w-full">Update password</Button>
     </form>

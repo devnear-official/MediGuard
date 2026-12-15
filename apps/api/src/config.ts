@@ -10,17 +10,14 @@ const schema = z.object({
   SMTP_URL: z.string().optional(),
   // One-time Super Admin seed (see scripts/seed-superadmin.ts). Optional: nothing is seeded if absent.
   SUPERADMIN_EMAIL: z.string().email().optional(),
-  SUPERADMIN_PASSWORD: z.string().min(12, "SUPERADMIN_PASSWORD must be at least 12 characters").optional(),
+  SUPERADMIN_PASSWORD: z.string().min(1).optional(),
   SUPERADMIN_NAME: z.string().default("Super Admin"),
   // Cloudinary (all uploads). Features that need it report "not configured" until all three are set.
   CLOUDINARY_CLOUD_NAME: z.string().optional(),
   CLOUDINARY_API_KEY: z.string().optional(),
   CLOUDINARY_API_SECRET: z.string().optional(),
   CLOUDINARY_FOLDER: z.string().default("medibox"),
-  // Python prescription engine (services/prescription-engine)
-  PRESCRIPTION_SERVICE_URL: z.string().url().optional(),
-  PRESCRIPTION_SERVICE_TOKEN: z.string().min(24, "PRESCRIPTION_SERVICE_TOKEN must be at least 24 characters").optional(),
-  // Direct Gemini API prescription reader (used instead of Python when enabled)
+  // Gemini API prescription reader
   GEMINI_API_KEY: z.string().min(10).optional(),
   GEMINI_MODEL: z.string().default("gemini-3.5-flash-lite"),
   GEMINI_FALLBACK_MODEL: z.string().default("gemini-flash-lite-latest"),

@@ -13,8 +13,7 @@
     "dev:web": "pnpm --filter @medibox/web dev",
     "seed:superadmin": "pnpm --filter @medibox/api seed:superadmin",
     "typecheck": "pnpm -r typecheck",
-    "test": "pnpm -r test && pnpm test:engine",
-    "test:engine": "python -m pytest -q services/prescription-engine/tests",
+    "test": "pnpm -r test",
     "build:web": "pnpm --filter @medibox/web build",
     "verify": "pnpm typecheck && pnpm test && pnpm build:web"
   }

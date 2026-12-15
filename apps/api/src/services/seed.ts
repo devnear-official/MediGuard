@@ -15,10 +15,6 @@ export type SeedResult = "skipped" | "already-seeded" | "created" | "conflict";
 export async function ensureSuperAdmin(config: Config, log: { info: (m: string) => void; error: (o: object, m: string) => void }): Promise<SeedResult> {
   const { SUPERADMIN_EMAIL: email, SUPERADMIN_PASSWORD: password } = config;
   if (!email || !password) return "skipped";
-  if (!/[a-zA-Z]/.test(password) || !/\d/.test(password)) {
-    log.error({}, "SUPERADMIN_PASSWORD must contain letters and numbers; super admin not created");
-    return "skipped";
-  }
   if (await User.exists({ roles: "super_admin" })) {
     await Meta.updateOne({ key: "superadmin_seeded" }, { $setOnInsert: { key: "superadmin_seeded" } }, { upsert: true });
     return "already-seeded";

@@ -36,7 +36,7 @@ export default function RegisterPage() {
         {error && <Notice tone="danger">{error}</Notice>}
         <Input label="Your name" name="fullName" autoComplete="name" required error={fe("fullName")} />
         <Input label="Email" name="email" type="email" autoComplete="email" required error={fe("email")} />
-        <Input label="Password" name="password" type="password" autoComplete="new-password" required minLength={10} hint="At least 10 characters, with letters and numbers." error={fe("password")} />
+        <Input label="Password" name="password" type="password" autoComplete="new-password" required error={fe("password")} />
         <Input label="Confirm password" name="confirm" type="password" autoComplete="new-password" required error={fe("confirm")} />
         <label className="flex items-start gap-2.5 text-sm text-ink-soft">
           <input type="checkbox" name="terms" className="mt-0.5 size-4 accent-teal-600" />

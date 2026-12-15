@@ -88,7 +88,7 @@ export default function Admins() {
           {modal === "new" && <>
             <Input label="Full name" name="fullName" required error={create.error instanceof ApiError ? create.error.details?.fullName?.[0] : undefined} />
             <Input label="Email" name="email" type="email" required error={create.error instanceof ApiError ? create.error.details?.email?.[0] : undefined} />
-            <Input label="Temporary password" name="pw" type="text" autoComplete="off" hint="At least 12 characters, letters and numbers. Share it privately; the admin must change it at first sign-in." error={create.error instanceof ApiError ? create.error.details?.temporaryPassword?.[0] : undefined} required />
+            <Input label="Temporary password" name="pw" type="text" autoComplete="off" hint="Share it privately; the admin must change it at first sign-in." error={create.error instanceof ApiError ? create.error.details?.temporaryPassword?.[0] : undefined} required />
           </>}
           <AssignmentEditor value={assign} onChange={setAssign} orgs={orgs.data?.items ?? []} />
           <div className="flex justify-end gap-2"><Button type="button" variant="secondary" onClick={() => setModal(null)}>Cancel</Button><Button type="submit" loading={create.isPending || saveAssign.isPending}>{modal === "new" ? "Create admin" : "Save assignments"}</Button></div>
@@ -97,7 +97,7 @@ export default function Admins() {
       <Modal open={!!resetFor} onClose={() => setResetFor(null)} title={`Reset password for ${resetFor?.email ?? ""}`}>
         <form noValidate className="space-y-4" onSubmit={(e) => { e.preventDefault(); patch.mutate({ id: resetFor!.id, body: { resetPassword: new FormData(e.currentTarget).get("pw") } }); }}>
           {patch.error && <Notice tone="danger">{errorText(patch.error)}</Notice>}
-          <Input label="New temporary password" name="pw" autoComplete="off" hint="Min 12 characters, letters and numbers. All their sessions end; they must change it at next sign-in." required />
+          <Input label="New temporary password" name="pw" autoComplete="off" hint="All their sessions end; they must change it at next sign-in." required />
           <div className="flex justify-end gap-2"><Button type="button" variant="secondary" onClick={() => setResetFor(null)}>Cancel</Button><Button type="submit" loading={patch.isPending}>Reset</Button></div>
         </form>
       </Modal>

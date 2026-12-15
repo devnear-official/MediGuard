@@ -8,11 +8,8 @@ import { notFound } from "../lib/errors";
 import { AI_CONSENT_VERSION, hasActiveAiConsent, setAiConsent } from "../services/consent";
 import { audit } from "../services/access";
 
-const password = z
-  .string()
-  .min(10, "Use at least 10 characters")
-  .max(128)
-  .refine((p) => /[a-zA-Z]/.test(p) && /\d/.test(p), "Use letters and numbers");
+// No strength rules by design: any non-empty password is accepted.
+const password = z.string().min(1, "Password is required").max(128);
 const email = z.string().trim().toLowerCase().email().max(254);
 
 const registerBody = z.object({

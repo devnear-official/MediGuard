@@ -50,12 +50,13 @@ describe("authentication", () => {
     expect(fam.body.members[0]).toMatchObject({ relationship: "self", fullName: "Alice", isOwner: true });
   });
 
-  it("rejects duplicate emails and weak passwords", async () => {
+  it("rejects duplicate emails and empty passwords", async () => {
     await signUp("dup@example.com");
     const dup = await request(app).post("/api/v1/auth/register").send({ email: "DUP@example.com", password: PW });
     expect(dup.status).toBe(409);
-    const weak = await request(app).post("/api/v1/auth/register").send({ email: "w@example.com", password: "short" });
-    expect(weak.status).toBe(400);
+    // No password strength rules: a short password is accepted, an empty one is not.
+    expect((await request(app).post("/api/v1/auth/register").send({ email: "w@example.com", password: "a" })).status).toBe(201);
+    expect((await request(app).post("/api/v1/auth/register").send({ email: "e@example.com", password: "" })).status).toBe(400);
   });
 
   it("gives the same error for wrong password and unknown email", async () => {

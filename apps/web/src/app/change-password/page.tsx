@@ -28,7 +28,7 @@ export default function ChangePassword() {
       <form onSubmit={submit} className="space-y-4" noValidate>
         {error && <Notice tone="danger">{error}</Notice>}
         <Input label="Temporary password" name="current" type="password" autoComplete="current-password" required />
-        <Input label="New password" name="next" type="password" autoComplete="new-password" minLength={10} hint="At least 10 characters, with letters and numbers." required />
+        <Input label="New password" name="next" type="password" autoComplete="new-password" required />
         <Input label="Confirm new password" name="confirm" type="password" autoComplete="new-password" error={mismatch} required />
         <Button type="submit" loading={busy} className="w-full">Update password</Button>
       </form>

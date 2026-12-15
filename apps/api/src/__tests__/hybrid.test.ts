@@ -29,7 +29,7 @@ const engine: Engine = {
 const log = { error() {}, info() {} };
 const SUPER = { email: "root@example.com", password: "Super-secret-12345" };
 const config = loadConfig({
-  NODE_ENV: "test", MONGODB_URI: "x", JWT_ACCESS_SECRET: "s".repeat(48), PRESCRIPTION_SERVICE_URL: "http://engine.test", PRESCRIPTION_SERVICE_TOKEN: "t".repeat(32),
+  NODE_ENV: "test", MONGODB_URI: "x", JWT_ACCESS_SECRET: "s".repeat(48), GEMINI_API_KEY: "g".repeat(20),
   CLOUDINARY_CLOUD_NAME: "x", CLOUDINARY_API_KEY: "x", CLOUDINARY_API_SECRET: "x", SUPERADMIN_EMAIL: SUPER.email, SUPERADMIN_PASSWORD: SUPER.password,
 } as any);
 const auth = (t: string) => ({ Authorization: `Bearer ${t}` });

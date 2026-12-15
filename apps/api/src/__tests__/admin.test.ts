@@ -50,9 +50,9 @@ describe("super admin seed", () => {
     const u = await User.findOne({ email: SUPER.email }).lean();
     expect(u!.roles).toEqual([]);
   });
-  it("skips when env is absent or password is weak", async () => {
+  it("skips when env or password is absent", async () => {
     expect(await ensureSuperAdmin({ ...config, SUPERADMIN_EMAIL: undefined }, log)).toBe("skipped");
-    expect(await ensureSuperAdmin({ ...config, SUPERADMIN_PASSWORD: "aaaaaaaaaaaaaaaa" }, log)).toBe("skipped");
+    expect(await ensureSuperAdmin({ ...config, SUPERADMIN_PASSWORD: undefined }, log)).toBe("skipped");
   });
 });
 
@@ -149,8 +149,8 @@ describe("roles and organization-level permissions", () => {
     expect((await request(app).delete(`/api/v1/admin/admins/${superId}`).set(auth(sa))).status).toBe(404);
     expect((await request(app).delete(`/api/v1/admin/admins/${id}`).set(auth(sa))).status).toBe(204);
     expect(await User.countDocuments({ roles: "admin" })).toBe(0);
-    // weak temporary password rejected
-    expect((await request(app).post("/api/v1/admin/admins").set(auth(sa)).send({ email: "w@example.com", fullName: "W", temporaryPassword: "short" })).status).toBe(400);
+    // empty temporary password rejected
+    expect((await request(app).post("/api/v1/admin/admins").set(auth(sa)).send({ email: "w@example.com", fullName: "W", temporaryPassword: "" })).status).toBe(400);
   });
 
   it("settings, stats, audit log and user management (no medical data exposed)", async () => {

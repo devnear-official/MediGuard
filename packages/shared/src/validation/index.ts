@@ -65,12 +65,8 @@ export const bdPhoneSchema = z
   });
 
 // ------------------------------------------------------------------ auth
-export const passwordSchema = z
-  .string()
-  .min(8, "validation.passwordLength")
-  .max(72, "validation.tooLong")
-  .regex(/[A-Za-z]/, "validation.passwordLetter")
-  .regex(/[0-9]/, "validation.passwordNumber");
+// No strength rules by design: any non-empty password is accepted (72 = bcrypt's input limit).
+export const passwordSchema = z.string().min(1, "validation.required").max(72, "validation.tooLong");
 
 export const signInSchema = z.object({
   email: z.string().trim().toLowerCase().email("validation.email"),

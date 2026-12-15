@@ -17,7 +17,7 @@ let engineImpl: Engine["analyze"];
 const engine: Engine = { analyze: (b, m) => engineImpl(b, m) };
 const log = { error() {}, info() {} };
 const config = loadConfig({
-  NODE_ENV: "test", MONGODB_URI: "x", JWT_ACCESS_SECRET: "s".repeat(48), PRESCRIPTION_SERVICE_URL: "http://engine.test", PRESCRIPTION_SERVICE_TOKEN: "t".repeat(32),
+  NODE_ENV: "test", MONGODB_URI: "x", JWT_ACCESS_SECRET: "s".repeat(48), GEMINI_API_KEY: "g".repeat(20),
   CLOUDINARY_CLOUD_NAME: "x", CLOUDINARY_API_KEY: "x", CLOUDINARY_API_SECRET: "x", SUPERADMIN_EMAIL: "root@example.com", SUPERADMIN_PASSWORD: "Super-secret-12345",
 } as any);
 const auth = (t: string) => ({ Authorization: `Bearer ${t}` });

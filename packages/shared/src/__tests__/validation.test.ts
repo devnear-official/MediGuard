@@ -33,7 +33,7 @@ describe("signUpSchema", () => {
     if (!r.success) {
       const errs = zodFieldErrors(r.error);
       expect(errs.email).toBe("validation.email");
-      expect(errs.password).toBe("validation.passwordLength");
+      expect(errs.password).toBeUndefined();
       expect(errs.acceptTerms).toBe("validation.acceptTerms");
     }
   });

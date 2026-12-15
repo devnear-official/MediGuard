@@ -40,8 +40,9 @@ export function HeroBox() {
     const now = performance.now();
     const t = (now - born.current) / 1000;
     const s = SEQ[iRef.current]!;
-    const intro = !reduce.current && t > 1.6 && t < 4.4;
-    const target = hover.current || drag.current.on || intro ? 1 : 0;
+    // Closed at first; opens on hover/drag OR as the page is scrolled.
+    const scrolled = typeof window === "undefined" ? 0 : Math.min(1, Math.max(0, (window.scrollY - 40) / 220));
+    const target = hover.current || drag.current.on ? 1 : scrolled;
     lid.current += (target - lid.current) * 0.06;
     if (!drag.current.on) drag.current.yaw *= 0.985;
     const spin = reduce.current ? 0 : Math.sin(t * 0.32) * 0.3;
@@ -117,7 +118,7 @@ export function HeroBox() {
       </div>
       <div aria-hidden className="pointer-events-none absolute -bottom-2 right-0 z-10 origin-bottom-right scale-[0.62] sm:hidden"><PhoneMini i={i} /></div>
 
-      <p className="pointer-events-none absolute inset-x-0 bottom-0 text-center text-xs text-muted">Drag to turn · hover to lift the lid</p>
+      <p className="pointer-events-none absolute inset-x-0 bottom-0 text-center text-xs text-muted">Drag to turn · hover or scroll to lift the lid</p>
     </div>
   );
 }

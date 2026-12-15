@@ -13,7 +13,7 @@ import { SETTING_DEFAULTS, allSettings, isSettingKey, setSetting, validateSettin
 import { badRequest, conflict, forbidden, notFound } from "../lib/errors";
 
 const uid = (req: Request) => (req as AuthedRequest).userId;
-const strongPw = z.string().min(12, "Use at least 12 characters").max(128).refine((p) => /[a-zA-Z]/.test(p) && /\d/.test(p), "Use letters and numbers");
+const strongPw = z.string().min(1, "Password is required").max(72);
 const page = (q: Request["query"]) => ({ page: Math.max(1, Number(q.page) || 1), limit: Math.min(100, Math.max(1, Number(q.limit) || 25)) });
 const id = (v: unknown) => String(v);
 

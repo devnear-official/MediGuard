@@ -12,18 +12,16 @@ const baseConfig = (overrides: Record<string, string | undefined> = {}) =>
   } as NodeJS.ProcessEnv);
 
 describe("direct Gemini engine selection", () => {
-  it("reports configured when GEMINI_API_KEY is set without Python service", () => {
+  it("reports configured when GEMINI_API_KEY is set", () => {
     const cfg = baseConfig({ GEMINI_API_KEY: "test-gemini-key-12345" });
     expect(engineConfigured(cfg)).toBe(true);
     expect(selectEngine(cfg)).toBeDefined();
   });
 
-  it("prefers Gemini directly when GEMINI_DIRECT=always even if Python URL is present", async () => {
+  it("prefers Gemini directly when GEMINI_DIRECT=always ", async () => {
     const cfg = baseConfig({
       GEMINI_DIRECT: "always",
       GEMINI_API_KEY: "test-gemini-key-12345",
-      PRESCRIPTION_SERVICE_URL: "http://127.0.0.1:8001",
-      PRESCRIPTION_SERVICE_TOKEN: "t".repeat(32),
     });
     expect(engineConfigured(cfg)).toBe(true);
     const fakeFetch = vi.fn(async () =>

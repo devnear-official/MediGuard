@@ -10,7 +10,7 @@ const medicine = z.object({
   flags: z.array(z.string()).default([]), needs_review: z.boolean(),
 }).passthrough();
 
-/** Contract of services/prescription-engine (schema_version "1"). Anything else is rejected, never trusted. */
+/** Contract of the engine result (schema_version "1"). Anything else is rejected, never trusted. */
 export const EngineResult = z.object({
   schema_version: z.literal("1"), engine_version: z.string(), requires_review: z.literal(true),
   ocr: z.object({ backends: z.array(z.string()), mean_confidence: z.number().nullable() }).passthrough(),
@@ -31,42 +31,12 @@ export class EngineError extends Error {
 export interface AnalyzeOptions { mode: "native" | "smart" | "full"; geminiConsent: boolean }
 export interface Engine { analyze(bytes: Buffer, mime: string, opts?: AnalyzeOptions): Promise<EngineResultT> }
 
-export const httpEngineConfigured = (c: Config) => !!(c.PRESCRIPTION_SERVICE_URL && c.PRESCRIPTION_SERVICE_TOKEN);
 export const directGeminiConfigured = (c: Config) => c.GEMINI_DIRECT !== "off" && !!c.GEMINI_API_KEY;
-export const engineConfigured = (c: Config) =>
-  c.GEMINI_DIRECT === "always" ? !!c.GEMINI_API_KEY : directGeminiConfigured(c) || httpEngineConfigured(c);
+export const engineConfigured = directGeminiConfigured;
 
+/** Prescriptions are read by the Gemini API from inside Node.js. No separate engine process. */
 export function selectEngine(c: Config): Engine {
-  if (c.GEMINI_DIRECT === "always") return c.GEMINI_API_KEY ? geminiEngine(c) : unconfiguredEngine();
-  if (c.GEMINI_DIRECT === "auto" && c.GEMINI_API_KEY && !httpEngineConfigured(c)) return geminiEngine(c);
-  if (httpEngineConfigured(c)) return httpEngine(c);
-  return unconfiguredEngine();
-}
-
-export function httpEngine(c: Config): Engine {
-  return {
-    async analyze(bytes, mime, opts) {
-      const form = new FormData();
-      form.append("mode", opts?.mode ?? "native");
-      form.append("gemini_consent", opts?.geminiConsent ? "true" : "false");
-      form.append("file", new Blob([new Uint8Array(bytes)], { type: mime }), mime === "application/pdf" ? "rx.pdf" : "rx");
-      let res: Response;
-      try {
-        res = await fetch(`${c.PRESCRIPTION_SERVICE_URL!.replace(/\/$/, "")}/v1/analyze`, {
-          method: "POST", headers: { authorization: `Bearer ${c.PRESCRIPTION_SERVICE_TOKEN}` }, body: form, signal: AbortSignal.timeout(120_000),
-        });
-      } catch {
-        throw new EngineError("Prescription engine unreachable or timed out", true);
-      }
-      if (!res.ok) {
-        const detail = await res.text().catch(() => "");
-        throw new EngineError(`Engine responded ${res.status}${detail ? `: ${detail.slice(0, 200)}` : ""}`, res.status >= 500 || res.status === 429);
-      }
-      const parsed = EngineResult.safeParse(await res.json().catch(() => null));
-      if (!parsed.success) throw new EngineError("Engine returned an invalid response (schema mismatch)", false);
-      return parsed.data;
-    },
-  };
+  return directGeminiConfigured(c) ? geminiEngine(c) : unconfiguredEngine();
 }
 
 export function unconfiguredEngine(): Engine {

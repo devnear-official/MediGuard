@@ -2,7 +2,7 @@ import "dotenv/config";
 /**
  * Try MediBox with NO database setup: in-memory MongoDB + in-memory file store. EVERYTHING IS LOST on exit.
  * For real use set MONGODB_URI / CLOUDINARY_* in .env and run `pnpm dev`.
- * Prescription scanning works here only if PRESCRIPTION_SERVICE_URL/TOKEN point at a running engine.
+ * Prescription scanning needs GEMINI_API_KEY.
  */
 import { randomBytes } from "node:crypto";
 import mongoose from "mongoose";

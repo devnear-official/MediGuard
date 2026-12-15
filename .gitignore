@@ -29,10 +29,6 @@ GoogleService-Info.plist
 .dev-storage/
 storage/
 
-# Python engine
-.venv/
-__pycache__/
-*.pyc
-.pytest_cache/
-benchmark_report.json
-
+# Vercel
+.vercel/
+apps/api/api/
