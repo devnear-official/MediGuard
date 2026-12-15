@@ -35,7 +35,7 @@ export function EcosystemSection() {
                     <path d={d} fill="none" stroke="url(#eco-line)" strokeWidth="2" strokeDasharray="6 10" style={{ animation: `dash 2.4s linear infinite` }} strokeDashoffset="0" />
                     <circle cx={n.x} cy={n.y} r="26" fill="#0b7a6b" />
                     <circle cx={n.x} cy={n.y} r="26" fill="none" stroke="#12917f" style={{ transformOrigin: `${n.x}px ${n.y}px`, animation: "pulse-dot 2.4s ease-out infinite", animationDelay: `${i * 0.6}s` }} />
-                    <text x={n.x} y={n.y + 46} textAnchor="middle" fontSize="14" fontWeight="600" fill="#08332f">{n.title}</text>
+                    <text x={n.x} y={n.y + 46} textAnchor="middle" className="max-sm:hidden" fontSize="14" fontWeight="600" fill="#08332f">{n.title}</text>
                     <circle r="5" fill="#e9a23b">
                       <animateMotion dur="3.2s" begin={`${i * 0.8}s`} repeatCount="indefinite" path={d} keyPoints={i < 2 ? "1;0" : "0;1"} keyTimes="0;1" calcMode="linear" />
                     </circle>

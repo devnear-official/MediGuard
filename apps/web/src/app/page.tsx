@@ -1,6 +1,6 @@
 import Link from "next/link";
 import {
-  ArrowRight, HeartPulse, Lock, ShieldCheck, Check, Bot, Eye, ChevronDown,
+  ArrowRight, HeartPulse, Lock, ShieldCheck, Check, Bot, Eye, ChevronDown, Menu, X,
 } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { HeroBox } from "@/components/landing/hero-box";
@@ -37,8 +37,16 @@ export default function Landing() {
             <Link href="/directory" className="hover:text-teal-700">Hospital &amp; pharmacy finder</Link>
           </nav>
           <div className="flex items-center gap-2">
-            <Link href="/login" className="rounded-xl px-3.5 py-2 text-sm font-medium text-ink-soft hover:bg-teal-50">Sign in</Link>
+            <Link href="/login" className="hidden rounded-xl px-3.5 py-2 text-sm font-medium text-ink-soft hover:bg-teal-50 sm:inline-flex">Sign in</Link>
             <Link href="/register" className="rounded-xl bg-teal-600 px-4 py-2 text-sm font-medium text-white hover:bg-teal-700">Get started</Link>
+            <details className="group relative lg:hidden">
+              <summary aria-label="Menu" className="grid size-10 cursor-pointer list-none place-items-center rounded-xl border border-line bg-white text-ink [&::-webkit-details-marker]:hidden"><Menu className="size-5 group-open:hidden" aria-hidden /><X className="hidden size-5 group-open:block" aria-hidden /></summary>
+              <nav aria-label="Mobile" className="absolute right-0 top-12 z-50 w-64 rounded-2xl border border-line bg-white p-2 text-sm font-medium shadow-pop">
+                {[["#features", "App"], ["#privacy", "Privacy"], ["#emergency", "Emergency ID"], ["#box", "The box"], ["#how-it-works", "How the box works"], ["#faq", "FAQ"]].map(([h, t]) => <a key={h} href={h} className="block rounded-xl px-3 py-2.5 hover:bg-teal-50">{t}</a>)}
+                <Link href="/directory" className="block rounded-xl px-3 py-2.5 hover:bg-teal-50">Hospital &amp; pharmacy finder</Link>
+                <Link href="/login" className="block rounded-xl px-3 py-2.5 hover:bg-teal-50 sm:hidden">Sign in</Link>
+              </nav>
+            </details>
           </div>
         </div>
       </header>

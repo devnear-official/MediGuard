@@ -41,7 +41,7 @@ export function FacesSection() {
           {/* stage */}
           <div className="relative">
             <DeviceFront face={m.face} led={led} className="mx-auto w-full max-w-xl" />
-            <div key={i} className="rise absolute -top-12 right-0 max-w-[15rem] rounded-2xl rounded-bl-sm border border-line bg-white p-3.5 text-sm shadow-pop sm:right-4 sm:max-w-xs">
+            <div key={i} className="rise relative mb-4 ml-auto w-fit max-w-[15rem] sm:absolute sm:-top-12 sm:right-4 sm:mb-0 rounded-2xl rounded-bl-sm border border-line bg-white p-3.5 text-sm shadow-pop sm:max-w-xs">
               <div className="flex items-start gap-2.5">
                 <p className="flex-1 font-medium text-ink">{m.say}</p>
                 {m.icon === "pill" && <Pill className="size-5 shrink-0 text-amber-accent" aria-hidden />}

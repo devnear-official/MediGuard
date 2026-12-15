@@ -321,8 +321,10 @@ export async function createBoxScene(
 
     // framing: assembled box vs. tall exploded stack
     const aspect = w / h;
-    const fit = Math.max(1, 1.05 / aspect);
     const ex = smooth(e);
+    // narrow screens: the closed box is width-bound, the exploded stack is height-bound
+    const fitClosed = Math.max(1, 0.82 / aspect);
+    const fit = fitClosed + (1 - fitClosed) * ex;
     const open = s.lid * (1 - ex);
     const centerY = 62 + 262 * ex + open * 38;
     const dist = (720 + 520 * ex + open * 120) * fit * (s.zoom ?? 1);
